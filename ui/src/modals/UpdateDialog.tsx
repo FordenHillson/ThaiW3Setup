@@ -77,7 +77,7 @@ export function UpdateDialog({ open, onClose, updateInfo, appInfo }: Props) {
         </Banner>
       ) : (
         <div className="space-y-3.5">
-          <div className="max-h-56 overflow-y-auto rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-3.5 text-[13px] leading-relaxed whitespace-pre-wrap text-[var(--ink-secondary)]">
+          <div className="max-h-56 overflow-y-auto rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-3.5 text-helper leading-relaxed whitespace-pre-wrap text-[var(--ink-secondary)]">
             {rel.notes || "ไม่มีรายละเอียดเพิ่มเติม"}
           </div>
 
@@ -91,7 +91,7 @@ export function UpdateDialog({ open, onClose, updateInfo, appInfo }: Props) {
           {updating && (
             <div className="space-y-1.5">
               <ProgressBar value={progress} />
-              <div className="text-[13px] text-[var(--ink-secondary)]">{msg}</div>
+              <div className="text-helper text-[var(--ink-secondary)]">{msg}</div>
             </div>
           )}
 

@@ -76,7 +76,7 @@ export function Dialog({
                 {title}
               </h1>
               {subtitle && (
-                <p className="mt-1 mb-0 text-[13px] text-[var(--ink-secondary)]">{subtitle}</p>
+                <p className="mt-1 mb-0 text-helper text-[var(--ink-secondary)]">{subtitle}</p>
               )}
             </div>
             <button

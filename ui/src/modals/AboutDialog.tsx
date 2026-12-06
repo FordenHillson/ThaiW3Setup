@@ -120,7 +120,7 @@ export function AboutDialog({ open, onClose, appInfo }: Props) {
         </Button>
       }
     >
-      <div className="space-y-4 text-[13px] text-[var(--ink-secondary)]">
+      <div className="space-y-4 text-helper text-[var(--ink-secondary)]">
         {/* Segmented Tab Switcher */}
         <div
           role="tablist"
@@ -132,7 +132,7 @@ export function AboutDialog({ open, onClose, appInfo }: Props) {
             role="tab"
             aria-selected={tab === "info"}
             onClick={() => setTab("info")}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-[var(--radius-tag)] px-3 py-1.5 text-[13px] transition-colors duration-[var(--motion-fast)] cursor-pointer ${
+            className={`flex flex-1 items-center justify-center gap-2 rounded-[var(--radius-tag)] px-3 py-1.5 text-helper transition-colors duration-[var(--motion-fast)] cursor-pointer ${
               tab === "info"
                 ? "bg-[var(--surface-elevated)] font-medium text-[var(--ink-primary)] [box-shadow:var(--highlight-top)]"
                 : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
@@ -152,7 +152,7 @@ export function AboutDialog({ open, onClose, appInfo }: Props) {
             role="tab"
             aria-selected={tab === "credits"}
             onClick={() => setTab("credits")}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-[var(--radius-tag)] px-3 py-1.5 text-[13px] transition-colors duration-[var(--motion-fast)] cursor-pointer ${
+            className={`flex flex-1 items-center justify-center gap-2 rounded-[var(--radius-tag)] px-3 py-1.5 text-helper transition-colors duration-[var(--motion-fast)] cursor-pointer ${
               tab === "credits"
                 ? "bg-[var(--surface-elevated)] font-medium text-[var(--ink-primary)] [box-shadow:var(--highlight-top)]"
                 : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
@@ -229,7 +229,7 @@ export function AboutDialog({ open, onClose, appInfo }: Props) {
                     className="h-4 w-4 shrink-0 text-[var(--accent-primary)]"
                     strokeWidth={1.5}
                   />
-                  <span className="truncate text-[13px] font-medium text-[var(--ink-primary)]">
+                  <span className="truncate text-helper font-medium text-[var(--ink-primary)]">
                     ดูรายชื่อผู้มีส่วนร่วมและเครดิต
                   </span>
                 </span>

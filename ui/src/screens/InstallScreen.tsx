@@ -143,7 +143,7 @@ export function InstallScreen({
           <div className="space-y-4">
             {games.length > 0 && (
               <div className="space-y-2">
-                <div className="text-[13px] font-medium text-[var(--ink-secondary)]">
+                <div className="text-helper font-medium text-[var(--ink-secondary)]">
                   โฟลเดอร์ที่ตรวจพบในเครื่อง
                 </div>
                 <div className="space-y-1.5">
@@ -172,7 +172,7 @@ export function InstallScreen({
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] px-4 py-3">
-              <span className="text-[13px] text-[var(--ink-secondary)]">
+              <span className="text-helper text-[var(--ink-secondary)]">
                 ไม่พบตัวเกมในรายการ หรือติดตั้งไว้ในไดรฟ์อื่น?
               </span>
               <Button variant="primary" size="md" onClick={onBrowseGame}>
@@ -340,7 +340,7 @@ export function InstallScreen({
       >
         <div className="space-y-3.5">
           <div>
-            <div className="mb-2 text-[13px] font-medium text-[var(--ink-secondary)]">
+            <div className="mb-2 text-helper font-medium text-[var(--ink-secondary)]">
               รูปแบบซับไตเติล
             </div>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -404,7 +404,7 @@ export function InstallScreen({
 
           {/* Focused Action Footer */}
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-3.5">
-            <div className="min-w-0 space-y-1 text-[13px]">
+            <div className="min-w-0 space-y-1 text-helper">
               {status?.installed ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone="ok" dot>
@@ -469,7 +469,7 @@ export function InstallScreen({
       {/* Discoverable Customization Section */}
       <section className="space-y-2.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="m-0 text-[15px] font-medium text-[var(--ink-primary)]">
+          <h2 className="m-0 text-panel font-medium text-[var(--ink-primary)]">
             ปรับแต่งเพิ่มเติมได้
           </h2>
           <span className="text-xs text-[var(--ink-muted)]">

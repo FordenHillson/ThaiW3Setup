@@ -4,6 +4,7 @@ import gameLanguageThaiImg from "./assets/game_language_thai.jpg";
 import { Banner, Button, Dialog, ToastHost, type ToastItem, type Tone } from "./design/primitives";
 import { useAppInfo } from "./hooks/useAppInfo";
 import { useOperation } from "./hooks/useOperation";
+import { useSurvey } from "./hooks/useSurvey";
 import { useUpdateCheck } from "./hooks/useUpdateCheck";
 import { useWorkspace } from "./hooks/useWorkspace";
 import { AppShell } from "./layouts/AppShell";
@@ -27,6 +28,7 @@ import { AboutDialog } from "./modals/AboutDialog";
 import { ConfirmDialog } from "./modals/ConfirmDialog";
 import { LogoWipDialog } from "./modals/LogoWipDialog";
 import { ReportDialog } from "./modals/ReportDialog";
+import { SurveyDialog } from "./modals/SurveyDialog";
 import { UpdateDialog } from "./modals/UpdateDialog";
 import { CompatPatchesScreen } from "./screens/CompatPatchesScreen";
 import { CustomSheetsScreen } from "./screens/CustomSheetsScreen";
@@ -42,6 +44,7 @@ export function App() {
   const ws = useWorkspace();
   const op = useOperation();
   const upd = useUpdateCheck();
+  const survey = useSurvey();
 
   const [activeTab, setActiveTab] = useState<NavTab>("install");
   const [dismissedUpdate, setDismissedUpdate] = useState(false);
@@ -52,6 +55,8 @@ export function App() {
   const [updateOpen, setUpdateOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [logoWipOpen, setLogoWipOpen] = useState(false);
+  const [surveyOpen, setSurveyOpen] = useState(false);
+  const autoOpenedSurveyRef = useRef(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastTimersRef = useRef<Record<string, number>>({});
   const [confirmState, setConfirmState] = useState<{
@@ -129,9 +134,26 @@ export function App() {
     }
   }, [ws.ready, ws.status, isInstalled, currentStore, currentSlot]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const anyModalOpen = Boolean(
+    reportOpen || updateOpen || aboutOpen || logoWipOpen || surveyOpen || confirmState || resultModal,
+  );
+
+  // Open the one-time survey popup once workspace is ready if user has neither seen nor voted
+  useEffect(() => {
+    if (
+      ws.ready &&
+      survey.state?.shouldAutoPopup &&
+      !anyModalOpen &&
+      !autoOpenedSurveyRef.current
+    ) {
+      autoOpenedSurveyRef.current = true;
+      setSurveyOpen(true);
+    }
+  }, [ws.ready, survey.state?.shouldAutoPopup, anyModalOpen]);
+
   if (!ws.ready || !ws.options) {
     return (
-      <div className="flex h-full items-center justify-center bg-[var(--surface-canvas)] text-[13px] text-[var(--ink-secondary)]">
+      <div className="flex h-full items-center justify-center bg-[var(--surface-canvas)] text-helper text-[var(--ink-secondary)]">
         กำลังเตรียมข้อมูล ThaiW3Setup...
       </div>
     );
@@ -141,7 +163,19 @@ export function App() {
   const pendingChanges = getPendingChangeLabels(opts, ws.status?.options ?? null);
   const hudCustomized = isHudCustomized(opts);
   const canDiscardChanges = Boolean(ws.status?.installed && ws.status.options && pendingChanges.length > 0);
-  const anyModalOpen = Boolean(reportOpen || updateOpen || aboutOpen || logoWipOpen || confirmState || resultModal);
+
+  const handleCloseSurvey = () => {
+    setSurveyOpen(false);
+    if (survey.state && !survey.state.seen) {
+      void survey.markSeen();
+    }
+  };
+
+  const handleOpenSurvey = () => {
+    survey.clearError();
+    setSurveyOpen(true);
+    void survey.refresh();
+  };
   const footerVisible =
     op.busy ||
     (activeTab !== "install" &&
@@ -332,6 +366,10 @@ export function App() {
         onCancel={() => void op.cancel()}
         onOpenReport={() => setReportOpen(true)}
         onOpenAbout={() => setAboutOpen(true)}
+        showSurveyDot={Boolean(
+          survey.state?.configured && survey.state.isOpen && !survey.state.myChoice,
+        )}
+        onOpenSurvey={handleOpenSurvey}
       >
         {op.lastError && (
           <div className="mx-auto mb-4 shrink-0 max-w-5xl">
@@ -481,6 +519,21 @@ export function App() {
 
       <LogoWipDialog open={logoWipOpen} onClose={() => setLogoWipOpen(false)} />
 
+      <SurveyDialog
+        open={surveyOpen}
+        onClose={handleCloseSurvey}
+        state={survey.state}
+        loading={survey.loading}
+        submitting={survey.submitting}
+        error={survey.error}
+        onSubmit={async (choice) => {
+          const res = await survey.submit(choice);
+          return res !== null;
+        }}
+        onRefresh={() => survey.refresh()}
+        onClearError={survey.clearError}
+      />
+
       {confirmState && (
         <ConfirmDialog
           open={true}
@@ -514,7 +567,7 @@ export function App() {
             </>
           }
         >
-          <div className="space-y-4 text-[13px] text-[var(--ink-secondary)]">
+          <div className="space-y-4 text-helper text-[var(--ink-secondary)]">
             {resultModal.report.total > 0 && (
               <p className="m-0 flex items-center gap-2 text-sm text-[var(--ink-primary)] tabular-nums">
                 <CheckCircle2

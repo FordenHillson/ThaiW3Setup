@@ -26,6 +26,8 @@ import type {
   SearchPage,
   SettingsProfile,
   SheetStats,
+  SurveyChoice,
+  SurveyState,
   UpdateCheckInfo,
   ValidationResult,
 } from "./types";
@@ -338,4 +340,19 @@ export async function installAppUpdate(
 ): Promise<void> {
   if (!isTauriRuntime()) return mockIpc.installAppUpdate();
   return invoke("install_app_update", { onProgress: makeChannel(onProgress) });
+}
+
+export async function getSurveyState(): Promise<SurveyState> {
+  if (!isTauriRuntime()) return mockIpc.getSurveyState();
+  return invoke<SurveyState>("get_survey_state");
+}
+
+export async function submitSurveyVote(choice: SurveyChoice): Promise<SurveyState> {
+  if (!isTauriRuntime()) return mockIpc.submitSurveyVote(choice);
+  return invoke<SurveyState>("submit_survey_vote", { choice });
+}
+
+export async function markSurveySeen(): Promise<void> {
+  if (!isTauriRuntime()) return mockIpc.markSurveySeen();
+  return invoke("mark_survey_seen");
 }

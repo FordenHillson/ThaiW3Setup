@@ -109,7 +109,7 @@ export function ProfilesScreen({
 
       <Panel title="โปรไฟล์ที่บันทึกไว้">
         {profiles.length === 0 ? (
-          <div className="py-8 text-center text-[13px] text-[var(--ink-muted)]">
+          <div className="py-8 text-center text-helper text-[var(--ink-muted)]">
             ยังไม่มีโปรไฟล์ที่บันทึกไว้
           </div>
         ) : (

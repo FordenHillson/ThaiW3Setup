@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Bug,
   ChevronDown,
+  ClipboardList,
   FileSpreadsheet,
   FolderOpen,
   FolderSearch,
@@ -79,6 +80,8 @@ interface Props {
   onCancel: () => void;
   onOpenReport: () => void;
   onOpenAbout: () => void;
+  showSurveyDot: boolean;
+  onOpenSurvey: () => void;
   children: ReactNode;
 }
 
@@ -135,6 +138,8 @@ export function AppShell({
   onCancel,
   onOpenReport,
   onOpenAbout,
+  showSurveyDot,
+  onOpenSurvey,
   children,
 }: Props) {
   const showUpdateBanner =
@@ -213,7 +218,7 @@ export function AppShell({
         key={item.id}
         type="button"
         onClick={() => onSelectTab(item.id)}
-        className={`relative flex h-9 w-full items-center gap-2.5 rounded-[var(--radius-control)] px-3 text-left text-sm transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] cursor-pointer ${
+        className={`relative flex min-h-10 w-full items-center gap-2.5 rounded-[var(--radius-control)] px-3 py-1.5 text-left text-sm transition-colors duration-[var(--motion-fast)] ease-[var(--ease-out)] cursor-pointer ${
           active
             ? "bg-[var(--surface-elevated)] font-medium text-[var(--ink-primary)] [box-shadow:var(--highlight-top)]"
             : "text-[var(--ink-secondary)] hover:bg-[var(--surface-elevated)]/60 hover:text-[var(--ink-primary)]"
@@ -266,12 +271,12 @@ export function AppShell({
   return (
     <div className="flex h-full w-full overflow-hidden bg-[var(--surface-canvas)] text-[var(--ink-primary)]">
       {/* Left Navigation Sidebar */}
-      <aside className="flex w-56 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--surface-sunken)]">
+      <aside className="flex w-64 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--surface-sunken)]">
         <div className="border-b border-[var(--border-subtle)] px-4 py-3.5">
           <div className="flex items-center gap-2.5">
             <MedallionGlyph />
             <div className="min-w-0">
-              <div className="truncate text-[15px] font-semibold leading-tight text-[var(--ink-primary)]">
+              <div className="truncate text-panel font-semibold leading-tight text-[var(--ink-primary)]">
                 {appInfo?.name ?? "ThaiW3Setup"}
               </div>
               <div className="mt-0.5 font-mono text-xs text-[var(--ink-muted)]">
@@ -307,6 +312,21 @@ export function AppShell({
             variant="ghost"
             size="sm"
             className="w-full justify-start"
+            onClick={onOpenSurvey}
+          >
+            <ClipboardList className="h-4 w-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
+            <span className="flex-1 text-left">แบบสอบถาม</span>
+            {showSurveyDot && (
+              <span
+                aria-label="ยังไม่ได้ตอบแบบสอบถาม"
+                className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]"
+              />
+            )}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-start"
             onClick={onOpenReport}
           >
             <Bug className="h-4 w-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
@@ -316,25 +336,25 @@ export function AppShell({
             <Button
               variant="ghost"
               size="sm"
-              className="relative justify-start px-2.5"
+              className="relative justify-start px-2"
               onClick={onOpenUpdateDialog}
             >
-              <RefreshCw className="h-4 w-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
+              <RefreshCw className="h-4 w-4 shrink-0 text-[var(--ink-muted)]" strokeWidth={1.5} />
               <span>อัปเดต</span>
               {updateInfo?.updateAvailable && (
                 <span
                   aria-label="มีเวอร์ชันใหม่"
-                  className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]"
+                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]"
                 />
               )}
             </Button>
             <Button
               variant="ghost"
               size="sm"
-              className="justify-start px-2.5"
+              className="justify-start px-2"
               onClick={onOpenAbout}
             >
-              <Info className="h-4 w-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
+              <Info className="h-4 w-4 shrink-0 text-[var(--ink-muted)]" strokeWidth={1.5} />
               <span>เกี่ยวกับ</span>
             </Button>
           </div>
@@ -344,7 +364,7 @@ export function AppShell({
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* Compact Top Page Header */}
-        <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-6">
+        <header className="flex min-h-15 shrink-0 items-center justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-6 py-2">
           <h1 className="m-0 truncate text-lg font-semibold text-[var(--ink-primary)]">
             {PAGE_TITLES[activeTab]}
           </h1>
@@ -354,7 +374,7 @@ export function AppShell({
             placement="bottom"
             widthClass="w-96"
             triggerAriaLabel="เลือกโฟลเดอร์เกมและเปิดโฟลเดอร์ mods"
-            triggerClassName="inline-flex h-8 max-w-[340px] items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-panel)] px-3 text-[13px] text-[var(--ink-primary)] transition-colors duration-[var(--motion-fast)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-elevated)] cursor-pointer"
+            triggerClassName="inline-flex min-h-9 max-w-[400px] items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-panel)] px-3 py-1 text-helper text-[var(--ink-primary)] transition-colors duration-[var(--motion-fast)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-elevated)] cursor-pointer"
             trigger={(open) => (
               <>
                 <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${gamePillDot}`} />
@@ -388,7 +408,7 @@ export function AppShell({
           }
         >
           {showUpdateBanner && updateInfo?.release && (
-            <div className="mb-4 shrink-0 flex items-center justify-between gap-3 rounded-[var(--radius-panel)] border border-[var(--accent-primary)]/35 bg-[var(--accent-tint)] px-4 py-2.5 text-[13px]">
+            <div className="mb-4 shrink-0 flex items-center justify-between gap-3 rounded-[var(--radius-panel)] border border-[var(--accent-primary)]/35 bg-[var(--accent-tint)] px-4 py-2.5 text-helper">
               <span>
                 มีเวอร์ชันใหม่ <strong>v{updateInfo.release.version}</strong> พร้อมใช้งาน (เครื่องนี้ใช้ v{updateInfo.currentVersion})
               </span>
@@ -424,7 +444,7 @@ export function AppShell({
                     </span>
                     <span
                       key={statusMessage}
-                      className="tw-screen-enter truncate text-[13px] text-[var(--ink-secondary)]"
+                      className="tw-screen-enter truncate text-helper text-[var(--ink-secondary)]"
                       title={statusMessage}
                     >
                       {statusMessage || "กำลังดำเนินการ..."}
@@ -438,7 +458,7 @@ export function AppShell({
               </div>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0 text-[13px]">
+                <div className="flex items-center gap-2.5 min-w-0 text-helper">
                   <span
                     key={pendingChanges.join("|")}
                     aria-hidden="true"

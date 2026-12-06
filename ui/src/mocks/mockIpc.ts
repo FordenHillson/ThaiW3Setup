@@ -21,6 +21,9 @@ import type {
   SearchRow,
   SettingsProfile,
   SheetStats,
+  SurveyChoice,
+  SurveyCounts,
+  SurveyState,
   UpdateCheckInfo,
   ValidationResult,
 } from "../lib/types";
@@ -198,6 +201,98 @@ const MOCK_SEARCH_ROWS: SearchRow[] = Array.from({ length: 1200 }, (_, i) => {
     ...sheetInfo,
   };
 });
+
+const MOCK_SURVEY_STORAGE_KEY = "thaiw3_mock_survey_v1";
+const MOCK_SURVEY_ID = "dlc-songs-of-the-past";
+
+interface MockSurveyStore {
+  isOpen: boolean;
+  seen: boolean;
+  myChoice: SurveyChoice | null;
+  baseCounts: { communityManual: number; aiDay1: number };
+}
+
+let mockSurveyMemory: MockSurveyStore = {
+  isOpen: true,
+  seen: false,
+  myChoice: null,
+  baseCounts: { communityManual: 142, aiDay1: 58 },
+};
+
+function getSafeStorage(): Storage | null {
+  try {
+    if (
+      typeof window !== "undefined" &&
+      window.localStorage &&
+      typeof window.localStorage.getItem === "function" &&
+      typeof window.localStorage.setItem === "function"
+    ) {
+      return window.localStorage;
+    }
+  } catch {
+    // ignore storage access errors
+  }
+  return null;
+}
+
+function loadMockSurvey(): MockSurveyStore {
+  try {
+    const storage = getSafeStorage();
+    const raw = storage ? storage.getItem(MOCK_SURVEY_STORAGE_KEY) : null;
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<MockSurveyStore>;
+      return {
+        isOpen: parsed.isOpen ?? true,
+        seen: Boolean(parsed.seen),
+        myChoice:
+          parsed.myChoice === "community_manual" || parsed.myChoice === "ai_day1"
+            ? parsed.myChoice
+            : null,
+        baseCounts: {
+          communityManual: parsed.baseCounts?.communityManual ?? 142,
+          aiDay1: parsed.baseCounts?.aiDay1 ?? 58,
+        },
+      };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return mockSurveyMemory;
+}
+
+function saveMockSurvey(next: MockSurveyStore): void {
+  mockSurveyMemory = next;
+  try {
+    const storage = getSafeStorage();
+    storage?.setItem(MOCK_SURVEY_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function toMockSurveyState(store: MockSurveyStore): SurveyState {
+  const showCounts = store.myChoice !== null || !store.isOpen;
+  let counts: SurveyCounts | null = null;
+  if (showCounts) {
+    const communityManual =
+      store.baseCounts.communityManual + (store.myChoice === "community_manual" ? 1 : 0);
+    const aiDay1 = store.baseCounts.aiDay1 + (store.myChoice === "ai_day1" ? 1 : 0);
+    counts = {
+      communityManual,
+      aiDay1,
+      total: communityManual + aiDay1,
+    };
+  }
+  return {
+    surveyId: MOCK_SURVEY_ID,
+    configured: true,
+    isOpen: store.isOpen,
+    seen: store.seen,
+    shouldAutoPopup: store.isOpen && !store.seen && store.myChoice === null,
+    myChoice: store.myChoice,
+    counts,
+  };
+}
 
 async function streamMockProgress(onProgress?: (ev: ProgressEvent) => void): Promise<boolean> {
   mockCancelled = false;
@@ -786,4 +881,41 @@ export const mockIpc = {
     };
   },
   async installAppUpdate(): Promise<void> {},
+  async getSurveyState(): Promise<SurveyState> {
+    return toMockSurveyState(loadMockSurvey());
+  },
+  async submitSurveyVote(choice: SurveyChoice): Promise<SurveyState> {
+    const store = loadMockSurvey();
+    if (!store.isOpen) {
+      throw new Error("แบบสอบถามนี้ปิดรับความคิดเห็นแล้ว");
+    }
+    const next: MockSurveyStore = {
+      ...store,
+      seen: true,
+      myChoice: choice,
+    };
+    saveMockSurvey(next);
+    return toMockSurveyState(next);
+  },
+  async markSurveySeen(): Promise<void> {
+    const store = loadMockSurvey();
+    saveMockSurvey({ ...store, seen: true });
+  },
+  resetSurvey(): void {
+    const fresh: MockSurveyStore = {
+      isOpen: true,
+      seen: false,
+      myChoice: null,
+      baseCounts: { communityManual: 142, aiDay1: 58 },
+    };
+    mockSurveyMemory = fresh;
+    try {
+      const storage = getSafeStorage();
+      if (storage && typeof storage.removeItem === "function") {
+        storage.removeItem(MOCK_SURVEY_STORAGE_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  },
 };

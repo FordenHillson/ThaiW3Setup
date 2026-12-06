@@ -41,6 +41,10 @@ use thaiw3_core::report_guide::{
 use thaiw3_core::search::{
     build_search_index as core_build_search_index, SearchFilter, SearchPage,
 };
+use thaiw3_core::survey::{
+    fetch_state as core_fetch_survey_state, mark_seen as core_mark_survey_seen,
+    submit_vote as core_submit_survey_vote, SurveyStateDto, SURVEY_ID,
+};
 use thaiw3_core::swf_font::{
     best_font, export_font_family_atlas, export_glyph_atlas, load_fonts, FontFamilyAtlas,
     FontGlyphAtlas,
@@ -1100,4 +1104,23 @@ pub async fn install_app_update(
         message: "ติดตั้งอัปเดตเรียบร้อย กำลังเริ่มโปรแกรมใหม่...".to_string(),
     });
     app.restart();
+}
+
+#[tauri::command]
+pub async fn get_survey_state() -> Result<SurveyStateDto, String> {
+    tauri::async_runtime::spawn_blocking(|| core_fetch_survey_state(SURVEY_ID))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn submit_survey_vote(choice: String) -> Result<SurveyStateDto, String> {
+    tauri::async_runtime::spawn_blocking(move || core_submit_survey_vote(SURVEY_ID, &choice))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub fn mark_survey_seen() -> Result<(), String> {
+    core_mark_survey_seen(SURVEY_ID)
 }

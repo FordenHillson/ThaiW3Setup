@@ -25,6 +25,7 @@ pub mod rich_color;
 pub mod script_patcher;
 pub mod search;
 pub mod sheet;
+pub mod survey;
 pub mod swf_font;
 pub mod text_builder;
 pub mod thai_wrap;

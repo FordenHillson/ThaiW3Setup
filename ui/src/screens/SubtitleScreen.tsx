@@ -94,7 +94,7 @@ export function SubtitleScreen({
         <canvas ref={canvasRef} className="block h-[100px] w-full" />
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--surface-panel)] px-4 py-2">
           <div className="min-w-0">
-            <div className="text-[13px] font-medium text-[var(--ink-primary)]">
+            <div className="text-helper font-medium text-[var(--ink-primary)]">
               ตัวอย่างฟอนต์และซับในเกม
             </div>
             <div className="text-xs text-[var(--ink-secondary)]">
@@ -122,7 +122,7 @@ export function SubtitleScreen({
         <Panel title="ฟอนต์และขนาดซับ">
           <div className="space-y-3.5">
             <div>
-              <div className="mb-1.5 text-[13px] font-medium text-[var(--ink-secondary)]">
+              <div className="mb-1.5 text-helper font-medium text-[var(--ink-secondary)]">
                 รูปแบบซับไตเติล
               </div>
               <div className="inline-flex w-full rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-1">
@@ -139,7 +139,7 @@ export function SubtitleScreen({
                       type="button"
                       disabled={busy}
                       onClick={() => onUpdateOptions({ mode: val })}
-                      className={`flex-1 rounded-[var(--radius-tag)] px-3 py-1.5 text-[13px] transition-colors duration-[var(--motion-fast)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                      className={`flex-1 rounded-[var(--radius-tag)] px-3 py-1.5 text-helper transition-colors duration-[var(--motion-fast)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                         active
                           ? "bg-[var(--surface-elevated)] font-medium text-[var(--ink-primary)] [box-shadow:var(--highlight-top)]"
                           : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
@@ -291,7 +291,7 @@ export function SubtitleScreen({
               </div>
             </div>
           ) : (
-            <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-4 text-[13px] text-[var(--ink-secondary)]">
+            <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-4 text-helper text-[var(--ink-secondary)]">
               เปิดสวิตช์ <strong>"ปรับสี ขนาด และตำแหน่งซับ"</strong> ทางด้านซ้ายเพื่อปรับแต่งชื่อผู้พูดและสีแยกตัวละคร
             </div>
           )}

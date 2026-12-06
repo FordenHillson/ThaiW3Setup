@@ -46,12 +46,13 @@
 - **Semantic Status:** `--status-ok` (`#4cc38a`), `--status-warn` (`#e6a23c`), `--status-bad` (`#e5534b`)
 
 ### Typography, Spacing, Icons & Motion
-- **Typography Scale (≥ 12px floor):**
-  - Page Title: `18–20px`, weight `600`, line-height `1.35`
-  - Panel Title: `15px`, weight `500`, line-height `1.4`
-  - Body / Controls / Nav: `14px`, weight `400–500`, line-height `1.55`
-  - Helper / Description: `13px`, weight `400`, line-height `1.55`
-  - Meta / Badge / Mono: `12px`, `tabular-nums` สำหรับ `%` และพิกัด HUD
+- **Typography Scale (≥ 15px floor, `rem`-based on `1rem = 16px`):**
+  - Page Title (`text-lg`): `22px` (`1.375rem`), weight `600`, line-height `1.35`
+  - Dialog Title (`text-base`): `19px` (`1.1875rem`), weight `600`, line-height `1.4`
+  - Panel Title (`text-panel`): `18px` (`1.125rem`), weight `500`, line-height `1.4`
+  - Body / Controls / Nav (`text-sm`): `17px` (`1.0625rem`), weight `400–500`, line-height `1.6`
+  - Helper / Description (`text-helper`): `16px` (`1rem`), weight `400`, line-height `1.6`
+  - Meta / Badge / Mono (`text-xs`): `15px` (`0.9375rem`), `tabular-nums` สำหรับ `%` และพิกัด HUD
 - **Spacing & Nested Radii:** กริด `4px`, Panel `12px` (`--radius-panel`), Control/Button/Input `8px` (`--radius-control`), Tag/Badge `6px` (`--radius-tag`)
 - **Icons (`lucide-react`):** ขนาด `16px` (`h-4 w-4`) และ `strokeWidth={1.5}` สม่ำเสมอทั้งแอป ใช้สี `--ink-muted` หรือ `--ink-secondary` ยกเว้นปุ่มหลักและสถานะ
 - **Motion:** Easing `--ease-out: cubic-bezier(0.22, 1, 0.36, 1)`, feedback `140ms`, เคารพ `prefers-reduced-motion: reduce`, เปลี่ยนเฉพาะ `background-color`, `border-color`, `color`, `opacity`, `transform` (ใช้ `scaleX` ใน ProgressBar)
@@ -61,7 +62,7 @@
 ## 4. Layout A & Contextual UI Rules
 
 1. **โครง Sidebar 3 ลำดับชั้น + Top Page Header + Game Target Pill:**
-   - Sidebar (`224px`, `--surface-sunken`) แบ่ง `หน้าหลัก` / `ปรับแต่ง` (4 หน้า) / `เครื่องมือ` (2 หน้า) และปุ่มช่วยเหลืองานด้านล่าง (`แจ้งปัญหา`, `อัปเดต`, `เกี่ยวกับ`)
+   - Sidebar (`256px`, `--surface-sunken`) แบ่ง `หน้าหลัก` / `ปรับแต่ง` (4 หน้า) / `เครื่องมือ` (2 หน้า) และปุ่มช่วยเหลืองานด้านล่าง (`แบบสอบถาม`, `แจ้งปัญหา`, `อัปเดต`, `เกี่ยวกับ`)
    - Top Bar (`56px`) แสดงชื่อหน้าปัจจุบันด้านซ้าย และ **Game Target Pill** (PopoverMenu) ด้านขวาสำหรับดูโฟลเดอร์เกม สลับเกมที่ตรวจเจอ หรือเปิดโฟลเดอร์ `mods`
 2. **Contextual Bottom Bar (`<footer>`):**
    - **ซ่อน Footer ถาวรทั้งหมด** ในสภาวะปกติเพื่อไม่ให้รกและกินพื้นที่หน้าจอ

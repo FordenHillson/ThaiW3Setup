@@ -78,7 +78,7 @@ export function Banner({
 
   return (
     <div
-      className={`flex items-start justify-between gap-3 rounded-[var(--radius-panel)] border p-3.5 text-[13px] ${BANNER_CLASSES[tone]}`}
+      className={`flex items-start justify-between gap-3 rounded-[var(--radius-panel)] border p-3.5 text-helper ${BANNER_CLASSES[tone]}`}
     >
       <div className="flex items-start gap-2.5 min-w-0">
         <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${iconColor}`} strokeWidth={1.5} />

@@ -40,7 +40,7 @@ export function LogoWipDialog({ open, onClose }: Props) {
         </Button>
       }
     >
-      <div className="space-y-4 text-[13px] text-[var(--ink-secondary)]">
+      <div className="space-y-4 text-helper text-[var(--ink-secondary)]">
         <div className="overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)]">
           <img
             src={logoWipImg}

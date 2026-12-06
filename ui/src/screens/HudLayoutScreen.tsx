@@ -80,7 +80,7 @@ function AxisStepperSlider({ label, value, onChange }: AxisStepperSliderProps) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[13px] text-[var(--ink-secondary)]">{label}</span>
+        <span className="text-helper text-[var(--ink-secondary)]">{label}</span>
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -729,7 +729,7 @@ export function HudLayoutScreen({
                           }`}
                         />
                         <span
-                          className={`truncate text-[13px] ${
+                          className={`truncate text-helper ${
                             active
                               ? "font-medium text-[var(--ink-primary)]"
                               : "text-[var(--ink-secondary)]"

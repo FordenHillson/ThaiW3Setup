@@ -62,7 +62,7 @@ export function Slider({
 }: SliderProps) {
   return (
     <div className={disabled ? "opacity-50" : ""}>
-      <div className="mb-1.5 flex items-center justify-between text-[13px]">
+      <div className="mb-1.5 flex items-center justify-between text-helper">
         <span className="text-[var(--ink-secondary)]">{label}</span>
         <span className="font-mono text-xs text-[var(--ink-primary)] tabular-nums">
           {Number.isInteger(step) ? value : value.toFixed(1)}
@@ -92,13 +92,13 @@ export function Select({ label, className = "", children, ...rest }: SelectProps
   return (
     <label className="block">
       {label && (
-        <span className="mb-1.5 block text-[13px] font-medium text-[var(--ink-secondary)]">
+        <span className="mb-1.5 block text-helper font-medium text-[var(--ink-secondary)]">
           {label}
         </span>
       )}
       <span className="relative block">
         <select
-          className={`tw-select h-9 w-full appearance-none rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] pl-3 pr-8 text-sm text-[var(--ink-primary)] transition-colors duration-[var(--motion-fast)] hover:border-[var(--border-strong)] disabled:opacity-50 disabled:cursor-not-allowed [&>option]:bg-[var(--surface-panel)] [&>option]:text-[var(--ink-primary)] ${className}`}
+          className={`tw-select min-h-10 w-full appearance-none rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] py-1.5 pl-3 pr-8 text-sm text-[var(--ink-primary)] transition-colors duration-[var(--motion-fast)] hover:border-[var(--border-strong)] disabled:opacity-50 disabled:cursor-not-allowed [&>option]:bg-[var(--surface-panel)] [&>option]:text-[var(--ink-primary)] ${className}`}
           {...rest}
         >
           {children}
@@ -121,12 +121,12 @@ export function Input({ label, className = "", ...rest }: InputProps) {
   return (
     <label className="block">
       {label && (
-        <span className="mb-1.5 block text-[13px] font-medium text-[var(--ink-secondary)]">
+        <span className="mb-1.5 block text-helper font-medium text-[var(--ink-secondary)]">
           {label}
         </span>
       )}
       <input
-        className={`h-9 w-full rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] transition-colors duration-[var(--motion-fast)] hover:border-[var(--border-strong)] ${className}`}
+        className={`min-h-10 w-full rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-1.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] transition-colors duration-[var(--motion-fast)] hover:border-[var(--border-strong)] ${className}`}
         {...rest}
       />
     </label>
@@ -144,11 +144,11 @@ export function ColorPicker({ label, value, disabled, onChange }: ColorPickerPro
   const safeHex = /^#[0-9a-fA-F]{6}$/.test(value) ? value : "#ffffff";
   return (
     <label
-      className={`flex h-9 items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 transition-colors duration-[var(--motion-fast)] hover:border-[var(--border-strong)] ${
+      className={`flex min-h-10 items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-1.5 transition-colors duration-[var(--motion-fast)] hover:border-[var(--border-strong)] ${
         disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
       }`}
     >
-      <span className="whitespace-nowrap text-[13px] text-[var(--ink-secondary)]">{label}</span>
+      <span className="whitespace-nowrap text-helper text-[var(--ink-secondary)]">{label}</span>
       <span className="flex items-center gap-2">
         <span className="font-mono text-xs uppercase text-[var(--ink-muted)]">{value}</span>
         <span className="relative inline-flex h-5 w-7 shrink-0 overflow-hidden rounded-[4px] border border-[var(--border-strong)] focus-within:outline-2 focus-within:outline-[var(--accent-primary)] focus-within:outline-offset-1">

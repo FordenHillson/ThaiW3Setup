@@ -100,7 +100,7 @@ export function ToastHost({ toasts, onDismiss, onPauseChange, footerVisible = fa
                   onMouseLeave={() => onPauseChange?.(t.id, false)}
                   onFocus={() => onPauseChange?.(t.id, true)}
                   onBlur={() => onPauseChange?.(t.id, false)}
-                  className={`tw-slide-up pointer-events-auto flex items-center gap-2.5 rounded-[var(--radius-panel)] border ${TONE_BORDER[tone]} bg-[var(--surface-panel)] px-3.5 py-2.5 text-[13px] text-[var(--ink-primary)] shadow-2xl [box-shadow:0_12px_32px_rgba(0,0,0,0.55),var(--highlight-top)]`}
+                  className={`tw-slide-up pointer-events-auto flex items-center gap-2.5 rounded-[var(--radius-panel)] border ${TONE_BORDER[tone]} bg-[var(--surface-panel)] px-3.5 py-2.5 text-helper text-[var(--ink-primary)] shadow-2xl [box-shadow:0_12px_32px_rgba(0,0,0,0.55),var(--highlight-top)]`}
                 >
                   {toneIcon(tone)}
                   <span className="min-w-0 leading-snug">{t.message}</span>

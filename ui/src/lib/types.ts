@@ -333,3 +333,21 @@ export type NavTab =
   | "compat"
   | "search"
   | "profiles";
+
+export type SurveyChoice = "community_manual" | "ai_day1";
+
+export interface SurveyCounts {
+  communityManual: number;
+  aiDay1: number;
+  total: number;
+}
+
+export interface SurveyState {
+  surveyId: string;
+  configured: boolean;
+  isOpen: boolean;
+  seen: boolean;
+  shouldAutoPopup: boolean;
+  myChoice: SurveyChoice | null;
+  counts: SurveyCounts | null;
+}

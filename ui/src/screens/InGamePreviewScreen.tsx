@@ -441,7 +441,7 @@ export function InGamePreviewScreen({
                 role="tab"
                 aria-selected={active}
                 onClick={() => handleSelectScene(scene.id)}
-                className={`inline-flex items-center gap-1.5 rounded-[var(--radius-control)] px-3 py-1.5 text-[13px] transition-colors duration-[var(--motion-fast)] cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-[var(--radius-control)] px-3 py-1.5 text-helper transition-colors duration-[var(--motion-fast)] cursor-pointer ${
                   active
                     ? "bg-[var(--surface-elevated)] font-medium text-[var(--accent-primary)] [box-shadow:var(--highlight-top)]"
                     : "text-[var(--ink-secondary)] hover:bg-[var(--surface-panel)] hover:text-[var(--ink-primary)]"
@@ -678,7 +678,7 @@ export function InGamePreviewScreen({
                 </Select>
 
                 <div className="border-t border-[var(--border-subtle)] pt-3">
-                  <div className="mb-1.5 text-[13px] font-medium text-[var(--ink-secondary)]">
+                  <div className="mb-1.5 text-helper font-medium text-[var(--ink-secondary)]">
                     รูปแบบซับไตเติล
                   </div>
                   <div className="inline-flex w-full rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-1">
@@ -695,7 +695,7 @@ export function InGamePreviewScreen({
                           type="button"
                           disabled={busy}
                           onClick={() => onUpdateOptions({ mode: val })}
-                          className={`flex-1 rounded-[var(--radius-tag)] px-2.5 py-1.5 text-[13px] transition-colors cursor-pointer disabled:opacity-50 ${
+                          className={`flex-1 rounded-[var(--radius-tag)] px-2.5 py-1.5 text-helper transition-colors cursor-pointer disabled:opacity-50 ${
                             active
                               ? "bg-[var(--surface-elevated)] font-medium text-[var(--ink-primary)] [box-shadow:var(--highlight-top)]"
                               : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"

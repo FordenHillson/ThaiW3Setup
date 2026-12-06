@@ -258,7 +258,7 @@ export function ReportDialog({ open, onClose, gamePath, options, capturedError =
         <div className={`space-y-4 ${stepDir === "back" ? "tw-step-back" : ""}`}>
           {hints.length > 0 && (
             <div className="space-y-2">
-              <div className="text-[13px] font-medium text-[var(--status-warn)]">
+              <div className="text-helper font-medium text-[var(--status-warn)]">
                 ตรวจสอบเบื้องต้น (อาจแก้ไขได้ทันที)
               </div>
               {hints.map((h) => (
@@ -290,7 +290,7 @@ export function ReportDialog({ open, onClose, gamePath, options, capturedError =
                       className="h-4 w-4 shrink-0 text-[var(--ink-muted)] transition-colors group-hover:text-[var(--accent-primary)]"
                       strokeWidth={1.5}
                     />
-                    <span className="text-[13px] font-medium leading-snug text-[var(--ink-primary)]">
+                    <span className="text-helper font-medium leading-snug text-[var(--ink-primary)]">
                       {c.label}
                     </span>
                   </span>
@@ -311,7 +311,7 @@ export function ReportDialog({ open, onClose, gamePath, options, capturedError =
               {CurrentIcon && (
                 <CurrentIcon className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" strokeWidth={1.5} />
               )}
-              <span className="truncate text-[13px] font-medium text-[var(--ink-primary)]">
+              <span className="truncate text-helper font-medium text-[var(--ink-primary)]">
                 {currentCat.label}
               </span>
             </div>
@@ -341,7 +341,7 @@ export function ReportDialog({ open, onClose, gamePath, options, capturedError =
                         : ""
                     }
                   >
-                    <div className="mb-2 flex items-center justify-between gap-2 text-[13px] font-medium text-[var(--ink-primary)]">
+                    <div className="mb-2 flex items-center justify-between gap-2 text-helper font-medium text-[var(--ink-primary)]">
                       <span>
                         {q.label} <span className="text-[var(--accent-primary)]">*</span>
                       </span>
@@ -357,7 +357,7 @@ export function ReportDialog({ open, onClose, gamePath, options, capturedError =
                         return (
                           <label
                             key={ch}
-                            className={`flex items-center gap-2 rounded-[var(--radius-tag)] border px-3 py-2 text-[13px] transition-colors cursor-pointer ${
+                            className={`flex items-center gap-2 rounded-[var(--radius-tag)] border px-3 py-2 text-helper transition-colors cursor-pointer ${
                               checked
                                 ? "border-[var(--accent-primary)] bg-[var(--accent-tint)] text-[var(--ink-primary)]"
                                 : "border-[var(--border-subtle)] bg-[var(--surface-panel)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]"
@@ -389,7 +389,7 @@ export function ReportDialog({ open, onClose, gamePath, options, capturedError =
             <div className="mb-1.5 flex items-baseline justify-between gap-3">
               <label
                 htmlFor="report-note-input"
-                className="text-[13px] font-medium text-[var(--ink-secondary)]"
+                className="text-helper font-medium text-[var(--ink-secondary)]"
               >
                 {currentCat.note_prompt}{" "}
                 <span className="text-[var(--accent-primary)]">*</span>
@@ -481,7 +481,7 @@ export function ReportDialog({ open, onClose, gamePath, options, capturedError =
           {/* Collapsible Optional Contact & Privacy System Details */}
           <div className="space-y-2">
             <details className="tw-details rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-panel)]">
-              <summary className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-[13px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]">
+              <summary className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-helper font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]">
                 <span className="inline-flex items-center gap-2">
                   <ChevronRight className="tw-details-chevron h-4 w-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
                   ช่องทางติดต่อกลับ (ไม่บังคับ)
@@ -517,7 +517,7 @@ export function ReportDialog({ open, onClose, gamePath, options, capturedError =
             </details>
 
             <details className="tw-details rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-panel)]">
-              <summary className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-[13px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]">
+              <summary className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-helper font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]">
                 <span className="inline-flex items-center gap-2">
                   <ChevronRight className="tw-details-chevron h-4 w-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
                   <FileCode2 className="h-4 w-4 text-[var(--ink-muted)]" strokeWidth={1.5} />

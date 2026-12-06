@@ -109,7 +109,7 @@ export function CompatPatchesScreen({
                 open={defaultExpanded}
                 className="tw-details rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)]"
               >
-                <summary className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-[13px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]">
+                <summary className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-helper font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]">
                   <span className="inline-flex items-center gap-2">
                     <ChevronRight className="tw-details-chevron h-4 w-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
                     ไฟล์ต้นทาง · สร้าง zip และขั้นตอนการใช้งาน
@@ -120,7 +120,7 @@ export function CompatPatchesScreen({
                 </summary>
 
                 <div className="space-y-3 border-t border-[var(--border-subtle)] p-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-2.5 text-[13px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-2.5 text-helper">
                     <div className="min-w-0 truncate text-[var(--ink-secondary)]">
                       ไฟล์ต้นทาง:{" "}
                       <span className="font-mono text-xs text-[var(--ink-primary)]">
@@ -146,7 +146,7 @@ export function CompatPatchesScreen({
 
                   <div>
                     <div className="mb-2 flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-medium text-[var(--ink-secondary)]">
+                      <span className="text-helper font-medium text-[var(--ink-secondary)]">
                         ขั้นตอนการใช้งาน
                       </span>
                       <div className="inline-flex rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-0.5 text-xs">
@@ -174,7 +174,7 @@ export function CompatPatchesScreen({
                         </button>
                       </div>
                     </div>
-                    <ol className="m-0 list-none space-y-1.5 p-0 text-[13px]">
+                    <ol className="m-0 list-none space-y-1.5 p-0 text-helper">
                       {steps.map((s, idx) => {
                         const isActive = activeStep === idx;
                         return (

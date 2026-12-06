@@ -75,6 +75,9 @@ pub fn run() {
             commands::submit_report,
             commands::check_update_info,
             commands::install_app_update,
+            commands::get_survey_state,
+            commands::submit_survey_vote,
+            commands::mark_survey_seen,
         ])
         .run(tauri::generate_context!())
         .expect("error while running ThaiW3Setup");

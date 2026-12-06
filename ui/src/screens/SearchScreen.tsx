@@ -98,7 +98,7 @@ export function SearchScreen({ options, gameSupported }: Props) {
   const rowVirtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => 68,
+    estimateSize: () => 88,
     overscan: 12,
   });
 
@@ -228,7 +228,7 @@ export function SearchScreen({ options, gameSupported }: Props) {
 
             <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
               {rows.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-[13px] text-[var(--ink-muted)]">
+                <div className="flex h-full items-center justify-center text-helper text-[var(--ink-muted)]">
                   {loading ? statusMsg : "ไม่พบข้อความที่ตรงกับเงื่อนไข"}
                 </div>
               ) : (
@@ -262,7 +262,7 @@ export function SearchScreen({ options, gameSupported }: Props) {
                             : "hover:bg-[var(--surface-panel)]"
                         }`}
                       >
-                        <div className="w-40 shrink-0 space-y-1">
+                        <div className="w-48 shrink-0 space-y-1">
                           <div className="flex items-center gap-1.5">
                             <span className="font-mono text-xs text-[var(--ink-primary)] tabular-nums">
                               {row.id}
@@ -281,7 +281,7 @@ export function SearchScreen({ options, gameSupported }: Props) {
                           )}
                         </div>
 
-                        <div className="min-w-0 flex-1 grid grid-cols-1 gap-0.5 sm:grid-cols-2 sm:gap-4 text-[13px]">
+                        <div className="min-w-0 flex-1 grid grid-cols-1 gap-0.5 sm:grid-cols-2 sm:gap-4 text-helper">
                           <div className="truncate text-[var(--ink-secondary)]" title={row.en}>
                             {row.en || "—"}
                           </div>
@@ -418,14 +418,14 @@ export function SearchScreen({ options, gameSupported }: Props) {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-3">
                 <div className="mb-1 text-xs font-medium text-[var(--ink-muted)]">ภาษาอังกฤษ</div>
-                <div className="max-h-24 overflow-y-auto text-[13px] leading-relaxed text-[var(--ink-secondary)] whitespace-pre-wrap break-words">
+                <div className="max-h-24 overflow-y-auto text-helper leading-relaxed text-[var(--ink-secondary)] whitespace-pre-wrap break-words">
                   {selectedRow.en || "—"}
                 </div>
               </div>
               <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-3">
                 <div className="mb-1 text-xs font-medium text-[var(--ink-muted)]">ภาษาไทย</div>
                 <div
-                  className={`max-h-24 overflow-y-auto text-[13px] leading-relaxed whitespace-pre-wrap break-words ${
+                  className={`max-h-24 overflow-y-auto text-helper leading-relaxed whitespace-pre-wrap break-words ${
                     selectedRow.th ? "text-[var(--ink-primary)]" : "text-[var(--ink-muted)]"
                   }`}
                 >

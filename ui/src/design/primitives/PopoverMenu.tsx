@@ -184,7 +184,7 @@ export function PopoverMenu({
     }
   };
 
-  const menuClasses = `tw-popover fixed m-0 z-50 ${widthClass} rounded-[var(--radius-panel)] border border-[var(--border-strong)] bg-[var(--surface-panel)] p-1.5 text-[13px] text-[var(--ink-primary)] shadow-2xl [box-shadow:0_16px_40px_rgba(0,0,0,0.55),var(--highlight-top)]`;
+  const menuClasses = `tw-popover fixed m-0 z-50 ${widthClass} rounded-[var(--radius-panel)] border border-[var(--border-strong)] bg-[var(--surface-panel)] p-1.5 text-helper text-[var(--ink-primary)] shadow-2xl [box-shadow:0_16px_40px_rgba(0,0,0,0.55),var(--highlight-top)]`;
 
   return (
     <div className="relative inline-flex">
