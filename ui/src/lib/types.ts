@@ -155,6 +155,70 @@ export interface FontAtlas {
   glyphs: Record<number, GlyphAtlasEntry>;
 }
 
+export type FontWeightKind = "regular" | "bold" | "italic";
+
+export interface FontFamilyAtlas {
+  key: string;
+  regular: FontAtlas;
+  bold: FontAtlas | null;
+  italic: FontAtlas | null;
+}
+
+export type PreviewSceneId =
+  | "dialog"
+  | "gameplay"
+  | "bestiary"
+  | "inventory"
+  | "book"
+  | "menu";
+
+export interface PreviewSceneAsset {
+  id: PreviewSceneId;
+  cleanDataUrl: string | null;
+  refDataUrl: string | null;
+}
+
+export interface PreviewAssetsMeta {
+  isDev: boolean;
+  scenes: Record<PreviewSceneId, PreviewSceneAsset>;
+}
+
+export interface PreviewTextSpan {
+  text: string;
+  color?: string;
+  weight?: FontWeightKind;
+  fontSize?: number;
+}
+
+export interface PreviewRegionBox {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  fontSize: number;
+  weight: FontWeightKind;
+  color: string;
+  align: "left" | "center" | "right";
+  leading: number;
+  stroke: boolean;
+  multiline: boolean;
+  lines: PreviewTextSpan[][];
+  backgroundPill?: boolean;
+}
+
+export interface CalibrationBoxOverride {
+  x?: number;
+  y?: number;
+  w?: number;
+  h?: number;
+  fontSize?: number;
+  leading?: number;
+}
+
+export type SceneCalibrationOverrides = Record<string, CalibrationBoxOverride>;
+
 export interface SheetStats {
   sheetId: string;
   tab: string;
@@ -263,6 +327,7 @@ export interface InstallDecisions {
 export type NavTab =
   | "install"
   | "subtitle"
+  | "preview"
   | "hud"
   | "custom"
   | "compat"

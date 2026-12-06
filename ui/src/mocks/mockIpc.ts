@@ -4,6 +4,7 @@ import type {
   CompatModDto,
   CustomSheetConfig,
   FontAtlas,
+  FontFamilyAtlas,
   FontsMeta,
   GameInfo,
   InstallOptions,
@@ -11,6 +12,7 @@ import type {
   InstallReport,
   InstallStatus,
   PatchStatusDto,
+  PreviewAssetsMeta,
   ProgressEvent,
   QuickFixHint,
   ReportCategory,
@@ -327,6 +329,27 @@ export const mockIpc = {
   },
   async getFontGlyphs(font: string): Promise<FontAtlas> {
     return { name: font, em: 20480, ascent: 16000, descent: 4480, glyphs: {} };
+  },
+  async getFontFamilyGlyphs(font: string): Promise<FontFamilyAtlas> {
+    return {
+      key: font,
+      regular: { name: font, em: 20480, ascent: 16000, descent: 4480, glyphs: {} },
+      bold: { name: `${font} Bold`, em: 20480, ascent: 16000, descent: 4480, glyphs: {} },
+      italic: { name: `${font} Italic`, em: 20480, ascent: 16000, descent: 4480, glyphs: {} },
+    };
+  },
+  async getPreviewScenesAssets(): Promise<PreviewAssetsMeta> {
+    return {
+      isDev: true,
+      scenes: {
+        dialog: { id: "dialog", cleanDataUrl: null, refDataUrl: null },
+        gameplay: { id: "gameplay", cleanDataUrl: null, refDataUrl: null },
+        bestiary: { id: "bestiary", cleanDataUrl: null, refDataUrl: null },
+        inventory: { id: "inventory", cleanDataUrl: null, refDataUrl: null },
+        book: { id: "book", cleanDataUrl: null, refDataUrl: null },
+        menu: { id: "menu", cleanDataUrl: null, refDataUrl: null },
+      },
+    };
   },
   async listCompatMods(): Promise<CompatModDto[]> {
     return [

@@ -12,6 +12,14 @@ use crate::paths::assets_dir;
 use crate::swf_font::{add_empty_glyph, alias_glyphs, SwfFontError};
 
 pub const FONT_PATH: &str = "gameplay\\gui_new\\swf\\witcher3\\fonts_en.redswf";
+pub const PREVIEW_SCENES: &[&str] = &[
+    "dialog",
+    "gameplay",
+    "bestiary",
+    "inventory",
+    "book",
+    "menu",
+];
 pub const BREAK_CHAR: char = '\u{200a}';
 pub const NBSP_CHAR: char = '\u{00a0}';
 
@@ -49,6 +57,55 @@ pub fn layout_background(name: &str) -> PathBuf {
 
 pub fn help_image(name: &str) -> PathBuf {
     assets_dir().join("help").join(format!("{name}.jpg"))
+}
+
+/// Locate a clean 1920x1080 scene background under `assets/preview/` if present.
+pub fn preview_image(scene: &str) -> Option<PathBuf> {
+    #[cfg(debug_assertions)]
+    {
+        let dev_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("assets")
+            .join("preview");
+        for ext in ["webp", "jpg", "jpeg", "png"] {
+            let p = dev_dir.join(format!("{scene}.{ext}"));
+            if p.is_file() {
+                return Some(p);
+            }
+        }
+    }
+
+    let dir = assets_dir().join("preview");
+    for ext in ["webp", "jpg", "jpeg", "png"] {
+        let p = dir.join(format!("{scene}.{ext}"));
+        if p.is_file() {
+            return Some(p);
+        }
+    }
+    None
+}
+
+/// Locate a dev-only reference screenshot (with original text) under `devtools/preview_refs/`.
+#[cfg(debug_assertions)]
+pub fn dev_preview_ref_image(scene: &str) -> Option<PathBuf> {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("devtools")
+        .join("preview_refs");
+    for ext in ["png", "webp", "jpg", "jpeg"] {
+        let p = dir.join(format!("{scene}.{ext}"));
+        if p.is_file() {
+            return Some(p);
+        }
+    }
+    None
+}
+
+#[cfg(not(debug_assertions))]
+pub fn dev_preview_ref_image(_scene: &str) -> Option<PathBuf> {
+    None
 }
 
 pub fn font_files(font: &str) -> Result<Vec<BundleFile>, AssetError> {

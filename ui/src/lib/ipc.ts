@@ -9,6 +9,7 @@ import type {
   CompatModDto,
   CustomSheetConfig,
   FontAtlas,
+  FontFamilyAtlas,
   FontsMeta,
   GameInfo,
   InstallDecisions,
@@ -17,6 +18,7 @@ import type {
   InstallReport,
   InstallStatus,
   PatchStatusDto,
+  PreviewAssetsMeta,
   ProgressEvent,
   QuickFixHint,
   ReportCategory,
@@ -106,6 +108,16 @@ export async function getFontsInfo(): Promise<FontsMeta> {
 export async function getFontGlyphs(font: string): Promise<FontAtlas> {
   if (!isTauriRuntime()) return mockIpc.getFontGlyphs(font);
   return invoke<FontAtlas>("get_font_glyphs", { font });
+}
+
+export async function getFontFamilyGlyphs(font: string): Promise<FontFamilyAtlas> {
+  if (!isTauriRuntime()) return mockIpc.getFontFamilyGlyphs(font);
+  return invoke<FontFamilyAtlas>("get_font_family_glyphs", { font });
+}
+
+export async function getPreviewScenesAssets(): Promise<PreviewAssetsMeta> {
+  if (!isTauriRuntime()) return mockIpc.getPreviewScenesAssets();
+  return invoke<PreviewAssetsMeta>("get_preview_scenes_assets");
 }
 
 export async function listCompatMods(): Promise<CompatModDto[]> {

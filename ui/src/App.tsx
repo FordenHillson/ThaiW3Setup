@@ -31,6 +31,7 @@ import { UpdateDialog } from "./modals/UpdateDialog";
 import { CompatPatchesScreen } from "./screens/CompatPatchesScreen";
 import { CustomSheetsScreen } from "./screens/CustomSheetsScreen";
 import { HudLayoutScreen } from "./screens/HudLayoutScreen";
+import { InGamePreviewScreen } from "./screens/InGamePreviewScreen";
 import { InstallScreen } from "./screens/InstallScreen";
 import { ProfilesScreen } from "./screens/ProfilesScreen";
 import { SearchScreen } from "./screens/SearchScreen";
@@ -394,6 +395,20 @@ export function App() {
               busy={op.busy}
               onUpdateOptions={handleUpdateOptions}
               onResetStyle={() => handleUpdateOptions(DEFAULT_SUBTITLE_STYLE_OPTIONS)}
+              onOpenPreview={() => setActiveTab("preview")}
+            />
+          )}
+          {activeTab === "preview" && (
+            <InGamePreviewScreen
+              options={opts}
+              fontsMeta={ws.fontsMeta}
+              fontFamilies={ws.fontFamilies}
+              previewAssets={ws.previewAssets}
+              busy={op.busy}
+              ensureFontFamily={ws.ensureFontFamily}
+              onUpdateOptions={handleUpdateOptions}
+              onNavigateTab={setActiveTab}
+              onNotify={pushToast}
             />
           )}
           {activeTab === "hud" && (

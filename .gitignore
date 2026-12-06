@@ -38,3 +38,6 @@ src-tauri/target/
 # Local AI agent tooling
 .agents/
 skills-lock.json
+
+# Dev-only reference screenshots for 1:1 preview calibration
+devtools/preview_refs/

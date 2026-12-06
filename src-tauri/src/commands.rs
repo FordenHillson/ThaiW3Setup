@@ -11,7 +11,9 @@ use tauri::ipc::Channel;
 use tauri::{AppHandle, State};
 use tauri_plugin_updater::UpdaterExt;
 
-use thaiw3_core::assets::{font_files, layout_background};
+use thaiw3_core::assets::{
+    dev_preview_ref_image, font_files, layout_background, preview_image, PREVIEW_SCENES,
+};
 use thaiw3_core::compat::{compat_mods, CompatMod, PatchStatus, Step};
 use thaiw3_core::custom::{cached_stats, download_custom, parse_sheet_id};
 use thaiw3_core::game_detect::{find_games, identify, GameInfo};
@@ -39,7 +41,10 @@ use thaiw3_core::report_guide::{
 use thaiw3_core::search::{
     build_search_index as core_build_search_index, SearchFilter, SearchPage,
 };
-use thaiw3_core::swf_font::{best_font, export_glyph_atlas, load_fonts, FontGlyphAtlas};
+use thaiw3_core::swf_font::{
+    best_font, export_font_family_atlas, export_glyph_atlas, load_fonts, FontFamilyAtlas,
+    FontGlyphAtlas,
+};
 use thaiw3_core::update::{check_for_update, is_newer, ReleaseInfo};
 use thaiw3_core::{paths, APP_NAME, APP_TITLE, VERSION};
 
@@ -241,6 +246,21 @@ pub struct FontsMetaDto {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct PreviewSceneAssetDto {
+    pub id: &'static str,
+    pub clean_data_url: Option<String>,
+    pub ref_data_url: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PreviewAssetsDto {
+    pub is_dev: bool,
+    pub scenes: BTreeMap<String, PreviewSceneAssetDto>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SheetStatsDto {
     pub sheet_id: String,
     pub tab: String,
@@ -318,7 +338,26 @@ fn preview_charset() -> String {
     s.push('…');
     s.push('–');
     s.push('—');
+    for ch in ['“', '”', '‘', '’', '•', '·', '«', '»', '×'] {
+        s.push(ch);
+    }
     s
+}
+
+fn encode_image_data_url(path: &Path) -> Option<String> {
+    let bytes = std::fs::read(path).ok()?;
+    let mime = match path
+        .extension()
+        .and_then(|s| s.to_str())
+        .map(|s| s.to_ascii_lowercase())
+        .as_deref()
+    {
+        Some("webp") => "image/webp",
+        Some("png") => "image/png",
+        _ => "image/jpeg",
+    };
+    let b64 = base64::engine::general_purpose::STANDARD.encode(bytes);
+    Some(format!("data:{mime};base64,{b64}"))
 }
 
 #[tauri::command]
@@ -464,6 +503,53 @@ pub async fn get_font_glyphs(
         guard.insert(font, atlas.clone());
     }
     Ok(atlas)
+}
+
+#[tauri::command]
+pub async fn get_font_family_glyphs(
+    font: String,
+    state: State<'_, AppState>,
+) -> Result<FontFamilyAtlas, String> {
+    if let Ok(guard) = state.font_family_cache.lock() {
+        if let Some(cached) = guard.get(&font) {
+            return Ok(cached.clone());
+        }
+    }
+    let font_key = font.clone();
+    let family = tauri::async_runtime::spawn_blocking(move || {
+        let files = font_files(&font_key).map_err(|e| e.to_string())?;
+        let fonts = load_fonts(&files[0].data).map_err(|e| e.to_string())?;
+        let charset = preview_charset();
+        export_font_family_atlas(&font_key, &fonts, Some(&charset)).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+
+    if let Ok(mut guard) = state.font_family_cache.lock() {
+        guard.insert(font, family.clone());
+    }
+    Ok(family)
+}
+
+#[tauri::command]
+pub fn get_preview_scenes_assets() -> PreviewAssetsDto {
+    let mut scenes = BTreeMap::new();
+    for &id in PREVIEW_SCENES {
+        let clean_data_url = preview_image(id).and_then(|p| encode_image_data_url(&p));
+        let ref_data_url = dev_preview_ref_image(id).and_then(|p| encode_image_data_url(&p));
+        scenes.insert(
+            id.to_string(),
+            PreviewSceneAssetDto {
+                id,
+                clean_data_url,
+                ref_data_url,
+            },
+        );
+    }
+    PreviewAssetsDto {
+        is_dev: cfg!(debug_assertions),
+        scenes,
+    }
 }
 
 #[tauri::command]

@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use thaiw3_core::progress::CancelToken;
 use thaiw3_core::report_guide::Attachment;
 use thaiw3_core::search::SearchIndex;
-use thaiw3_core::swf_font::FontGlyphAtlas;
+use thaiw3_core::swf_font::{FontFamilyAtlas, FontGlyphAtlas};
 
 #[derive(Default)]
 pub struct AppState {
@@ -16,6 +16,7 @@ pub struct AppState {
     pub report_details: Mutex<Option<String>>,
     pub attachment_cache: Mutex<HashMap<String, Attachment>>,
     pub font_atlas_cache: Mutex<HashMap<String, FontGlyphAtlas>>,
+    pub font_family_cache: Mutex<HashMap<String, FontFamilyAtlas>>,
     pub updater_enabled: AtomicBool,
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { RotateCcw } from "lucide-react";
+import { MonitorPlay, RotateCcw } from "lucide-react";
 import {
   Banner,
   Button,
@@ -20,6 +20,7 @@ interface Props {
   busy?: boolean;
   onUpdateOptions: (patch: Partial<InstallOptions>) => void;
   onResetStyle: () => void;
+  onOpenPreview?: () => void;
 }
 
 export function SubtitleScreen({
@@ -29,6 +30,7 @@ export function SubtitleScreen({
   busy = false,
   onUpdateOptions,
   onResetStyle,
+  onOpenPreview,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const bgImgRef = useRef<HTMLImageElement | null>(null);
@@ -101,10 +103,18 @@ export function SubtitleScreen({
                 : "แสดงตัวอย่างด้วยฟอนต์ระบบ (ฟอนต์จริงจากเกมจะโหลดอัตโนมัติในแอป)"}
             </div>
           </div>
-          <Button size="sm" variant="ghost" disabled={busy} onClick={handleReset}>
-            <RotateCcw className="h-4 w-4" strokeWidth={1.5} />
-            คืนค่าเฉพาะซับและฟอนต์
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenPreview && (
+              <Button size="sm" variant="secondary" disabled={busy} onClick={onOpenPreview}>
+                <MonitorPlay className="h-4 w-4" strokeWidth={1.5} />
+                จำลองในเกม 1:1
+              </Button>
+            )}
+            <Button size="sm" variant="ghost" disabled={busy} onClick={handleReset}>
+              <RotateCcw className="h-4 w-4" strokeWidth={1.5} />
+              คืนค่าเฉพาะซับและฟอนต์
+            </Button>
+          </div>
         </div>
       </div>
 

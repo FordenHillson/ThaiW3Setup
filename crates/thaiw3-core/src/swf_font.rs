@@ -141,6 +141,8 @@ pub fn parse_shape(data: &[u8], steps: usize) -> Result<Vec<Vec<[f32; 2]>>, SwfF
 #[derive(Debug, Clone)]
 pub struct Font {
     pub name: String,
+    pub bold: bool,
+    pub italic: bool,
     pub ascent: i16,
     pub descent: i16,
     pub glyphs: HashMap<u32, usize>,
@@ -173,6 +175,15 @@ pub struct FontGlyphAtlas {
     pub ascent: i16,
     pub descent: i16,
     pub glyphs: HashMap<u32, GlyphOutline>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FontFamilyAtlas {
+    pub key: String,
+    pub regular: FontGlyphAtlas,
+    pub bold: Option<FontGlyphAtlas>,
+    pub italic: Option<FontGlyphAtlas>,
 }
 
 /// Export glyph contours & advance widths as JSON-serializable outlines for 60fps Canvas2D rendering.
@@ -321,6 +332,8 @@ fn define_font3(d: &[u8]) -> Result<Font, SwfFontError> {
     let glyphs = codes.into_iter().enumerate().map(|(i, c)| (c, i)).collect();
     Ok(Font {
         name,
+        bold: (flags & 0x01) != 0,
+        italic: (flags & 0x02) != 0,
         ascent,
         descent,
         glyphs,
@@ -341,12 +354,47 @@ pub fn load_fonts(redswf: &[u8]) -> Result<Vec<Font>, SwfFontError> {
 }
 
 pub fn best_font<'a>(fonts: &'a [Font], sample: &str) -> Option<&'a Font> {
-    fonts.iter().max_by_key(|f| {
-        let matched = sample
-            .chars()
-            .filter(|c| f.glyphs.contains_key(&(*c as u32)))
-            .count();
-        (matched, f.glyphs.len())
+    best_matching_font(fonts, sample, |_| true)
+}
+
+fn best_matching_font<'a, F>(fonts: &'a [Font], sample: &str, pred: F) -> Option<&'a Font>
+where
+    F: Fn(&Font) -> bool,
+{
+    fonts
+        .iter()
+        .filter(|f| pred(f))
+        .max_by_key(|f| {
+            let matched = sample
+                .chars()
+                .filter(|c| f.glyphs.contains_key(&(*c as u32)))
+                .count();
+            (matched, f.glyphs.len())
+        })
+}
+
+/// Export Regular, Bold, and Italic glyph outlines for a bundled font family.
+pub fn export_font_family_atlas(
+    key: &str,
+    fonts: &[Font],
+    chars: Option<&str>,
+) -> Result<FontFamilyAtlas, SwfFontError> {
+    let sample = "เกรอลท์ ตัวอย่าง กขคง ABC";
+    let reg_font = best_matching_font(fonts, sample, |f| !f.bold && !f.italic)
+        .or_else(|| best_font(fonts, sample))
+        .ok_or_else(|| SwfFontError::Invalid(format!("font {key} contains no DefineFont3 tag")))?;
+    let bold_font = best_matching_font(fonts, sample, |f| f.bold && !f.italic);
+    let italic_font = best_matching_font(fonts, sample, |f| !f.bold && f.italic);
+
+    Ok(FontFamilyAtlas {
+        key: key.to_string(),
+        regular: export_glyph_atlas(reg_font, chars)?,
+        bold: bold_font
+            .map(|f| export_glyph_atlas(f, chars))
+            .transpose()?,
+        italic: italic_font
+            .map(|f| export_glyph_atlas(f, chars))
+            .transpose()?,
     })
 }
 
@@ -567,6 +615,28 @@ pub fn alias_glyphs(redswf: &[u8], aliases: &HashMap<u16, u16>) -> Result<Vec<u8
     edit_fonts(redswf, &mut |d| alias_glyphs_font3(d, aliases))
 }
 
+fn blank_glyphs_font3(d: &[u8]) -> Result<Option<Vec<u8>>, SwfFontError> {
+    let mut f = read_font3(d)?;
+    let has_layout = (f.flags & 0x80) != 0;
+    let mut changed = false;
+    for i in 0..f.shapes.len() {
+        if f.shapes[i] != EMPTY_SHAPE {
+            f.shapes[i] = EMPTY_SHAPE.to_vec();
+            changed = true;
+        }
+        if has_layout && f.bounds[i] != EMPTY_RECT {
+            f.bounds[i] = EMPTY_RECT.to_vec();
+            changed = true;
+        }
+    }
+    Ok(if changed { Some(write_font3(&f)) } else { None })
+}
+
+/// Replace all glyph outlines with empty shapes while preserving advances for clean UI captures.
+pub fn blank_glyphs(redswf: &[u8]) -> Result<Vec<u8>, SwfFontError> {
+    edit_fonts(redswf, &mut blank_glyphs_font3)
+}
+
 pub fn merge_glyphs(target: &[u8], source: &[u8]) -> Result<Vec<u8>, SwfFontError> {
     let src_body = swf_body(source)?;
     let mut donors: HashMap<u8, Font3> = HashMap::new();
@@ -724,6 +794,48 @@ mod tests {
             let k_glyph = atlas.glyphs.get(&('ก' as u32)).unwrap();
             assert!(k_glyph.advance > 0);
             assert!(!k_glyph.contours.is_empty());
+        }
+    }
+
+    #[test]
+    fn all_bundled_fonts_export_regular_bold_italic_family() {
+        let sample = "เกรอลท์ ตัวอย่าง ABC";
+        for &(key, _) in FONTS {
+            let files = font_files(key).unwrap();
+            let fonts = load_fonts(&files[0].data).unwrap();
+            let fam = export_font_family_atlas(key, &fonts, Some(sample)).unwrap();
+
+            let reg_k = fam.regular.glyphs.get(&('ก' as u32)).expect("regular ก");
+            assert!(!reg_k.contours.is_empty(), "{key}: regular ก empty");
+
+            let bold = fam.bold.as_ref().expect("bold variant present");
+            let bold_k = bold.glyphs.get(&('ก' as u32)).expect("bold ก");
+            assert!(!bold_k.contours.is_empty(), "{key}: bold ก empty");
+
+            let italic = fam.italic.as_ref().expect("italic variant present");
+            let italic_k = italic.glyphs.get(&('ก' as u32)).expect("italic ก");
+            assert!(!italic_k.contours.is_empty(), "{key}: italic ก empty");
+        }
+    }
+
+    #[test]
+    fn blank_glyphs_clears_shapes_and_preserves_advances() {
+        let files = font_files("CSPraKas").unwrap();
+        let orig_fonts = load_fonts(&files[0].data).unwrap();
+        let blanked_data = blank_glyphs(&files[0].data).unwrap();
+        let blanked_fonts = load_fonts(&blanked_data).unwrap();
+
+        assert_eq!(orig_fonts.len(), blanked_fonts.len());
+        for (orig, blank) in orig_fonts.iter().zip(blanked_fonts.iter()) {
+            assert_eq!(orig.glyphs.len(), blank.glyphs.len());
+            assert_eq!(orig.advances, blank.advances);
+            for idx in 0..blank.shapes.len() {
+                assert!(
+                    blank.contours(idx).unwrap().is_empty(),
+                    "expected empty contours at glyph {idx} of {}",
+                    blank.name
+                );
+            }
         }
     }
 }

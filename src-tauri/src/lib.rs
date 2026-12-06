@@ -51,6 +51,8 @@ pub fn run() {
             commands::delete_profile,
             commands::get_fonts_info,
             commands::get_font_glyphs,
+            commands::get_font_family_glyphs,
+            commands::get_preview_scenes_assets,
             commands::list_compat_mods,
             commands::get_compat_status,
             commands::list_custom_sheets_stats,

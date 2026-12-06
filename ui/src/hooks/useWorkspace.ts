@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   detectGames,
   getCompatStatus,
+  getFontFamilyGlyphs,
   getFontGlyphs,
   getFontsInfo,
   getInstallStatus,
+  getPreviewScenesAssets,
   identifyGame,
   listCompatMods,
   loadOptions,
@@ -14,11 +16,13 @@ import {
 import type {
   CompatModDto,
   FontAtlas,
+  FontFamilyAtlas,
   FontsMeta,
   GameInfo,
   InstallOptions,
   InstallStatus,
   PatchStatusDto,
+  PreviewAssetsMeta,
 } from "../lib/types";
 
 export interface WorkspaceState {
@@ -29,6 +33,8 @@ export interface WorkspaceState {
   status: InstallStatus | null;
   fontsMeta: FontsMeta | null;
   fontAtlas: FontAtlas | null;
+  fontFamilies: Record<string, FontFamilyAtlas>;
+  previewAssets: PreviewAssetsMeta | null;
   compatMods: CompatModDto[];
   compatStatuses: PatchStatusDto[];
   updateOptions: (patch: Partial<InstallOptions>) => void;
@@ -37,6 +43,7 @@ export interface WorkspaceState {
   refreshGames: () => Promise<void>;
   refreshStatus: (gamePathOverride?: string) => Promise<void>;
   resetAllOptions: () => Promise<void>;
+  ensureFontFamily: (fontKey: string) => Promise<FontFamilyAtlas | null>;
 }
 
 export function useWorkspace(): WorkspaceState {
@@ -47,9 +54,35 @@ export function useWorkspace(): WorkspaceState {
   const [status, setStatus] = useState<InstallStatus | null>(null);
   const [fontsMeta, setFontsMeta] = useState<FontsMeta | null>(null);
   const [fontAtlas, setFontAtlas] = useState<FontAtlas | null>(null);
+  const [fontFamilies, setFontFamilies] = useState<Record<string, FontFamilyAtlas>>({});
+  const [previewAssets, setPreviewAssets] = useState<PreviewAssetsMeta | null>(null);
   const [compatMods, setCompatMods] = useState<CompatModDto[]>([]);
   const [compatStatuses, setCompatStatuses] = useState<PatchStatusDto[]>([]);
   const saveTimer = useRef<number | null>(null);
+  const familyCacheRef = useRef<Record<string, FontFamilyAtlas>>({});
+  const inFlightFamilyRef = useRef<Record<string, Promise<FontFamilyAtlas | null>>>({});
+
+  const ensureFontFamily = useCallback(async (fontKey: string): Promise<FontFamilyAtlas | null> => {
+    if (!fontKey) return null;
+    const cached = familyCacheRef.current[fontKey];
+    if (cached) return cached;
+    const inflight = inFlightFamilyRef.current[fontKey];
+    if (inflight) return inflight;
+
+    const req = getFontFamilyGlyphs(fontKey)
+      .then((fam) => {
+        familyCacheRef.current = { ...familyCacheRef.current, [fontKey]: fam };
+        setFontFamilies((prev) => (prev[fontKey] ? prev : { ...prev, [fontKey]: fam }));
+        return fam;
+      })
+      .catch(() => null)
+      .finally(() => {
+        delete inFlightFamilyRef.current[fontKey];
+      });
+
+    inFlightFamilyRef.current[fontKey] = req;
+    return req;
+  }, []);
 
   const refreshStatusFor = useCallback(async (gamePath: string, font?: string) => {
     if (!gamePath) {
@@ -75,11 +108,12 @@ export function useWorkspace(): WorkspaceState {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const [opts, detected, meta, cMods] = await Promise.all([
+      const [opts, detected, meta, cMods, prevAssets] = await Promise.all([
         loadOptions(),
         detectGames(),
         getFontsInfo(),
         listCompatMods(),
+        getPreviewScenesAssets().catch(() => null),
       ]);
       if (!alive) return;
       let resolvedOpts = opts;
@@ -94,6 +128,7 @@ export function useWorkspace(): WorkspaceState {
       setGames(detected);
       setFontsMeta(meta);
       setCompatMods(cMods);
+      setPreviewAssets(prevAssets);
       setReady(true);
       if (resolvedOpts.game_path) {
         refreshStatusFor(resolvedOpts.game_path, resolvedOpts.font);
@@ -115,10 +150,11 @@ export function useWorkspace(): WorkspaceState {
       .catch(() => {
         if (alive) setFontAtlas(null);
       });
+    void ensureFontFamily(fontKey);
     return () => {
       alive = false;
     };
-  }, [options?.font]);
+  }, [options?.font, ensureFontFamily]);
 
   const scheduleSave = useCallback((next: InstallOptions) => {
     if (saveTimer.current !== null) {
@@ -191,6 +227,8 @@ export function useWorkspace(): WorkspaceState {
     status,
     fontsMeta,
     fontAtlas,
+    fontFamilies,
+    previewAssets,
     compatMods,
     compatStatuses,
     updateOptions,
@@ -199,5 +237,6 @@ export function useWorkspace(): WorkspaceState {
     refreshGames,
     refreshStatus,
     resetAllOptions,
+    ensureFontFamily,
   };
 }

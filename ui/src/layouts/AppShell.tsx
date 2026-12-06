@@ -8,6 +8,7 @@ import {
   FolderSearch,
   Home,
   Info,
+  MonitorPlay,
   Move,
   Puzzle,
   RefreshCw,
@@ -28,6 +29,7 @@ interface NavItem {
 
 const CUSTOMIZE_ITEMS: NavItem[] = [
   { id: "subtitle", label: "ซับและฟอนต์", icon: Type },
+  { id: "preview", label: "จำลองในเกม", icon: MonitorPlay },
   { id: "hud", label: "ตำแหน่ง HUD", icon: Move },
   { id: "custom", label: "คำแปลและชื่อเฉพาะ", icon: FileSpreadsheet },
   { id: "compat", label: "แพตช์ใช้ร่วม", icon: Puzzle },
@@ -41,6 +43,7 @@ const TOOL_ITEMS: NavItem[] = [
 const PAGE_TITLES: Record<NavTab, string> = {
   install: "ติดตั้งภาษาไทย",
   subtitle: "ซับและฟอนต์",
+  preview: "จำลองในเกม 1:1",
   hud: "ตำแหน่ง HUD",
   custom: "คำแปลและชื่อเฉพาะ",
   compat: "แพตช์ใช้ร่วม",
