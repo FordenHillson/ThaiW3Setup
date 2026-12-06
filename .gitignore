@@ -27,3 +27,14 @@ $RECYCLE.BIN/
 *.swo
 *~
 .pytest_cache/
+
+# Rust / Tauri / Frontend
+target/
+ui/node_modules/
+ui/dist/
+src-tauri/gen/
+src-tauri/target/
+
+# Local AI agent tooling
+.agents/
+skills-lock.json

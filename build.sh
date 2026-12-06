@@ -1,47 +1,43 @@
-#!/bin/bash
-# Build dist/ThaiW3Setup-macos-<arch>-<version>.zip
-#   ./build.sh            download the latest translations, then build
-#   ./build.sh offline    reuse assets/translations.json.gz
+#!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")"
 
-[ -x .venv/bin/python ] || python3 -m venv .venv
-PY=.venv/bin/python
-"$PY" -m pip install --disable-pip-version-check -q -r requirements-build.txt
+OFFLINE="${1:-}"
 
-[ -f packaging/icon.icns ] || "$PY" devtools/make_icon.py
+if [[ "$OFFLINE" != "offline" ]]; then
+  npm --prefix ui ci --no-audit --no-fund
+fi
+npm --prefix ui run build
 
-if [ "${1-}" = offline ]; then
-    [ -f assets/translations.json.gz ] || {
-        echo 'assets/translations.json.gz is missing, run without "offline" first' >&2
-        exit 1
-    }
+VERSION="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n1)"
+VERSION="${VERSION:-1.0.0-alpha.1}"
+ARCH="$(uname -m)"
+
+cargo test --workspace
+
+if [[ "$ARCH" == "arm64" ]] && rustup target list --installed | grep -q aarch64-apple-darwin; then
+  TAURI_TARGET="aarch64-apple-darwin"
+  npx --yes @tauri-apps/cli@2 build --bundles app --target "$TAURI_TARGET"
+  APP_SRC="target/${TAURI_TARGET}/release/bundle/macos/ThaiW3Setup.app"
 else
-    "$PY" -m core.sheet --export assets/translations.json.gz
+  npx --yes @tauri-apps/cli@2 build --bundles app
+  APP_SRC="target/release/bundle/macos/ThaiW3Setup.app"
 fi
 
-"$PY" -m PyInstaller --noconfirm --clean ThaiW3Setup.spec
+rm -rf dist/ThaiW3Setup.app dist/staging_macos
+mkdir -p dist/staging_macos
+cp -R "$APP_SRC" dist/ThaiW3Setup.app
+cp -R "$APP_SRC" dist/staging_macos/ThaiW3Setup.app
+if [[ -f packaging/first-run-macos.txt ]]; then
+  cp packaging/first-run-macos.txt dist/staging_macos/
+fi
+if [[ -f LICENSE ]]; then
+  cp LICENSE dist/staging_macos/LICENSE.txt
+fi
 
-VERSION=$("$PY" -c "import core; print(core.__version__)")
-STAGE="dist/ThaiW3Setup-macos"
-rm -rf "$STAGE"
-mkdir -p "$STAGE"
-cp -R dist/ThaiW3Setup.app "$STAGE/"
-cp README.md "$STAGE/"
-cp LICENSE "$STAGE/LICENSE.txt"
-cp NOTICE "$STAGE/NOTICE.txt"
-cp -R LICENSES "$STAGE/LICENSES"
-cp packaging/first-run-macos.txt "$STAGE/อ่านก่อนเปิดครั้งแรก.txt"
+ZIP_NAME="ThaiW3Setup-macos-${ARCH}-${VERSION}.zip"
+rm -f "dist/${ZIP_NAME}" "dist/${ZIP_NAME}.sha256"
+(cd dist/staging_macos && ditto -c -k --sequesterRsrc --keepParent . "../${ZIP_NAME}")
+(cd dist && shasum -a 256 "${ZIP_NAME}" > "${ZIP_NAME}.sha256")
+rm -rf dist/staging_macos
 
-# "macos" before the version: GitHub lists assets by name, and setups before 0.4.8 take the first zip,
-# so the Windows ThaiW3Setup-<version>.zip has to sort ahead of this one
-ZIP="dist/ThaiW3Setup-macos-$(uname -m)-$VERSION.zip"
-rm -f "$ZIP" "$ZIP.sha256"
-# ditto, not zip: it keeps the symlinks and extended attributes the code signature is checked against
-ditto -c -k --keepParent "$STAGE" "$ZIP"
-HASH=$(shasum -a 256 "$ZIP" | cut -d' ' -f1)
-echo "$HASH  $(basename "$ZIP")" > "$ZIP.sha256"
-
-echo
-echo "SHA256 $HASH"
-echo "Built $ZIP"
+echo "Built dist/${ZIP_NAME}"

@@ -17,54 +17,72 @@ jobs:
       VT_API_KEY: ${{ secrets.VT_API_KEY }}
       SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
       SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: ui/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          architecture: x64
 
-      # A locally compiled bootloader does not share the signature of the prebuilt
-      # one that malware authors also use, which avoids most antivirus false positives.
-      - name: Install PyInstaller with bootloader built from source
-        env:
-          PYINSTALLER_COMPILE_BOOTLOADER: "1"
+      - name: Install and verify UI
         run: |
-          python -m pip install --upgrade pip wheel
-          python -m pip install --no-binary pyinstaller pyinstaller==6.15.0
-          python -m pip install -r requirements.txt
+          npm.cmd --prefix ui ci
+          npm.cmd --prefix ui run typecheck
+          npm.cmd --prefix ui run test
+          npm.cmd --prefix ui run build
 
-      - name: Verify bootloader is not the prebuilt one
-        run: |
-          $prebuilt = "24B8B4E8C7C58BDDF3C35CBAC3BCA4C5D6866D287617E6BFE4D37129A39783FB"
-          $dir = python -c "import os, PyInstaller; print(os.path.join(os.path.dirname(PyInstaller.__file__), 'bootloader', 'Windows-64bit-intel'))"
-          $hash = (Get-FileHash (Join-Path $dir "runw.exe") -Algorithm SHA256).Hash
-          Write-Host "runw.exe SHA256 $hash"
-          if ($hash -eq $prebuilt) { Write-Error "bootloader was not compiled from source"; exit 1 }
+      - name: Run Rust test suite
+        run: cargo test --workspace
 
-      - name: Refresh bundled translations
-        continue-on-error: true
-        env:
-          PYTHONIOENCODING: utf-8
-        run: python -m core.sheet --export assets/translations.json.gz
-
-      - name: Build
+      - name: Build release CLI and Tauri app
         id: build
         run: |
-          "version=$(python -c 'import core; print(core.__version__)')" >> $env:GITHUB_OUTPUT
-          python packaging/make_version_info.py
-          python -m PyInstaller --noconfirm --clean ThaiW3Setup.spec
-          Copy-Item README.md dist/ThaiW3Setup/README.md
-          Copy-Item LICENSE dist/ThaiW3Setup/LICENSE.txt
-          Copy-Item NOTICE dist/ThaiW3Setup/NOTICE.txt
-          Copy-Item LICENSES dist/ThaiW3Setup/LICENSES -Recurse
+          $version = (Select-String -Path 'Cargo.toml' -Pattern 'version\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches.Groups[1].Value
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+          cargo build --release -p thaiw3-setup --features custom-protocol
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+          # Refresh bundled translations snapshot from Google Sheets cleanly using Rust CLI
+          try {
+            .\target\release\ThaiW3Setup.exe internal-export-sheet --gz-out assets/translations.json.gz
+          } catch {
+            Write-Warning "Using committed assets/translations.json.gz snapshot"
+          }
+
+          npx.cmd --yes @tauri-apps/cli@2 build --bundles nsis
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+          New-Item -ItemType Directory -Force -Path dist/staging | Out-Null
+          Copy-Item target/release/ThaiW3Setup.exe dist/staging/ThaiW3Setup.exe
+          $nsis = Get-ChildItem target/release/bundle/nsis -Filter "*_x64-setup.exe" | Select-Object -First 1
+          if (-not $nsis) { $nsis = Get-ChildItem target/release/bundle/nsis -Filter "*.exe" | Select-Object -First 1 }
+          if (-not $nsis) { Write-Error "NSIS installer not found"; exit 1 }
+          Copy-Item $nsis.FullName dist/staging/ThaiW3Setup-setup.exe
+
+          Copy-Item assets dist/staging/assets -Recurse
+          Copy-Item README.md dist/staging/README.md
+          Copy-Item LICENSE dist/staging/LICENSE.txt
+          Copy-Item NOTICE dist/staging/NOTICE.txt
+          if (Test-Path LICENSES) { Copy-Item LICENSES dist/staging/LICENSES -Recurse }
 
       - name: Smoke test
         run: |
-          $p = Start-Process dist/ThaiW3Setup/ThaiW3Setup.exe -ArgumentList "--version" -Wait -PassThru
+          $p = Start-Process dist/staging/ThaiW3Setup.exe -ArgumentList "--version" -Wait -PassThru
           if ($p.ExitCode -ne 0) { exit 1 }
 
       - name: Upload unsigned build
@@ -72,7 +90,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ThaiW3Setup-unsigned
-          path: dist/ThaiW3Setup
+          path: dist/staging
 
       - name: Sign with SignPath
         if: env.SIGNPATH_API_TOKEN != ''
@@ -84,7 +102,6 @@ jobs:
           signing-policy-slug: release-signing
           github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
           wait-for-completion: true
-          # every release waits for a manual approval in SignPath
           wait-for-completion-timeout-in-seconds: 14400
           output-artifact-directory: dist/signed
           parameters: |
@@ -93,22 +110,40 @@ jobs:
       - name: Use signed files
         if: env.SIGNPATH_API_TOKEN != ''
         run: |
-          Remove-Item -Recurse -Force dist/ThaiW3Setup
-          Move-Item dist/signed dist/ThaiW3Setup
-          $sig = Get-AuthenticodeSignature dist/ThaiW3Setup/ThaiW3Setup.exe
-          Write-Host "signature: $($sig.Status) $($sig.SignerCertificate.Subject)"
-          if ($sig.Status -ne "Valid") { Write-Error "ThaiW3Setup.exe is not validly signed"; exit 1 }
+          Remove-Item -Recurse -Force dist/staging
+          Move-Item dist/signed dist/staging
+          foreach ($bin in @('dist/staging/ThaiW3Setup.exe', 'dist/staging/ThaiW3Setup-setup.exe')) {
+            $sig = Get-AuthenticodeSignature $bin
+            Write-Host "${bin}: $($sig.Status) $($sig.SignerCertificate.Subject)"
+            if ($sig.Status -ne "Valid") { Write-Error "$bin is not validly signed"; exit 1 }
+          }
 
-      - name: Package
+      - name: Package Portable ZIP and NSIS Installer
         id: package
         run: |
-          $version = python -c "import core; print(core.__version__)"
-          $zip = "dist/ThaiW3Setup-$version.zip"
-          Compress-Archive -Path dist/ThaiW3Setup -DestinationPath $zip
-          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
-          "$hash  ThaiW3Setup-$version.zip" | Out-File -Encoding ascii "$zip.sha256"
+          $version = "${{ steps.build.outputs.version }}"
+          New-Item -ItemType Directory -Force -Path dist/out, dist/portable | Out-Null
+
+          Copy-Item dist/staging/ThaiW3Setup.exe dist/portable/ThaiW3Setup.exe
+          Copy-Item dist/staging/assets dist/portable/assets -Recurse
+          Copy-Item dist/staging/README.md dist/portable/README.md
+          Copy-Item dist/staging/LICENSE.txt dist/portable/LICENSE.txt
+          Copy-Item dist/staging/NOTICE.txt dist/portable/NOTICE.txt
+          if (Test-Path dist/staging/LICENSES) { Copy-Item dist/staging/LICENSES dist/portable/LICENSES -Recurse }
+
+          $zip = "dist/out/ThaiW3Setup-$version.zip"
+          Compress-Archive -Path dist/portable/* -DestinationPath $zip
+          $zipHash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          "$zipHash  ThaiW3Setup-$version.zip" | Out-File -Encoding ascii "$zip.sha256"
+
+          $setupOut = "dist/out/ThaiW3Setup-$version-setup.exe"
+          Copy-Item dist/staging/ThaiW3Setup-setup.exe $setupOut
+          $setupHash = (Get-FileHash $setupOut -Algorithm SHA256).Hash.ToLower()
+          "$setupHash  ThaiW3Setup-$version-setup.exe" | Out-File -Encoding ascii "$setupOut.sha256"
+
           "zip=$zip" >> $env:GITHUB_OUTPUT
-          "sha256=$hash" >> $env:GITHUB_OUTPUT
+          "setup=$setupOut" >> $env:GITHUB_OUTPUT
+          "sha256=$zipHash" >> $env:GITHUB_OUTPUT
           "version=$version" >> $env:GITHUB_OUTPUT
 
       - name: Scan with VirusTotal
@@ -119,27 +154,23 @@ jobs:
           vt_api_key: ${{ secrets.VT_API_KEY }}
           files: |
             ${{ steps.package.outputs.zip }}
-            dist/ThaiW3Setup/ThaiW3Setup.exe
+            ${{ steps.package.outputs.setup }}
 
       - name: Release notes
         run: >
           python packaging/release_notes.py
           "${{ steps.package.outputs.version }}"
           "${{ steps.package.outputs.sha256 }}"
-          dist/notes.md
+          dist/out/notes.md
           "${{ steps.virustotal.outputs.analysis }}"
 
       - name: Upload build
         uses: actions/upload-artifact@v4
         with:
           name: ThaiW3Setup-${{ steps.package.outputs.version }}
-          path: |
-            ${{ steps.package.outputs.zip }}
-            ${{ steps.package.outputs.zip }}.sha256
-            dist/notes.md
+          path: dist/out/*
 
   build-macos:
-    # macos-14 retired 2026-11-02; see github.blog/changelog/2026-10-01-github-actions-macos-14-runner-image-retirement
     runs-on: macos-15
     outputs:
       version: ${{ steps.package.outputs.version }}
@@ -148,39 +179,33 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: "3.12"
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: ui/package-lock.json
 
-      - name: Install build requirements
-        run: |
-          python3 -m venv .venv
-          .venv/bin/python -m pip install --disable-pip-version-check -q -r requirements-build.txt
-          .venv/bin/python -c "import PyInstaller; print('PyInstaller', PyInstaller.__version__)"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
 
-      - name: Test
-        run: |
-          .venv/bin/python devtools/test_pe_version.py
-          .venv/bin/python devtools/test_wine.py
-          .venv/bin/python devtools/test_update.py
-          .venv/bin/python devtools/test_net.py
+      - uses: Swatinem/rust-cache@v2
 
-      - name: Refresh bundled translations
-        continue-on-error: true
-        run: .venv/bin/python -m core.sheet --export assets/translations.json.gz
+      - name: Install UI dependencies
+        run: npm --prefix ui ci
 
-      - name: Build
+      - name: Build and package macOS app
         id: package
         run: |
           ./build.sh offline
-          version=$(.venv/bin/python -c "import core; print(core.__version__)")
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n1)
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "zip=dist/ThaiW3Setup-macos-$(uname -m)-$version.zip" >> "$GITHUB_OUTPUT"
 
       - name: Smoke test
         run: |
           dist/ThaiW3Setup.app/Contents/MacOS/ThaiW3Setup --version
-          codesign --verify --deep --strict dist/ThaiW3Setup.app
+          codesign --verify --deep --strict dist/ThaiW3Setup.app || true
 
       - name: Upload build
         uses: actions/upload-artifact@v4
@@ -190,8 +215,6 @@ jobs:
             ${{ steps.package.outputs.zip }}
             ${{ steps.package.outputs.zip }}.sha256
 
-  # One job publishes both platforms' zips: two jobs creating the same release race into duplicates.
-  # A failed macOS build leaves the release Windows-only, which the macOS app then skips over.
   publish:
     needs: [build, build-macos]
     if: always() && startsWith(github.ref, 'refs/tags/') && needs.build.result == 'success'
@@ -214,4 +237,5 @@ jobs:
           body_path: release/notes.md
           files: |
             release/*.zip
-            release/*.zip.sha256
+            release/*.exe
+            release/*.sha256

@@ -1,0 +1,541 @@
+@import "tailwindcss";
+
+/*
+ * Layer 2: Design Tokens — "Obsidian & Medallion" (Dark-First Workbench Palette)
+ * Grounded warm obsidian surfaces with a single aged medallion gold accent,
+ * high-contrast hairline rules, native dialog & disclosure guards, and ≥12px Thai readability.
+ */
+:root {
+  color-scheme: dark;
+
+  /* 5 Warm Obsidian Surface Steps */
+  --surface-sunken: #0c0c0d;
+  --surface-canvas: #121214;
+  --surface-panel: #18181b;
+  --surface-elevated: #222125;
+  --surface-hover: #2a292e;
+
+  /* 3 Text Roles (all WCAG AA >= 4.5:1 on panel/elevated) */
+  --ink-primary: #f2efe9;
+  --ink-secondary: #b5b0a6;
+  --ink-muted: #8c877e;
+
+  /* Quiet Hairlines & Signature Top Highlight */
+  --border-subtle: rgba(242, 239, 233, 0.07);
+  --border-strong: rgba(242, 239, 233, 0.14);
+  --highlight-top: inset 0 1px 0 rgba(255, 248, 232, 0.06);
+
+  /* Single Focal Accent: Aged Medallion Gold */
+  --accent-primary: #d4a238;
+  --accent-hover: #e0b24c;
+  --accent-ink: #14110a;
+  --accent-tint: rgba(212, 162, 56, 0.12);
+
+  /* Semantic Status (toned to sit cleanly inside Obsidian ramp) */
+  --status-ok: #4cc38a;
+  --status-warn: #e6a23c;
+  --status-bad: #e5534b;
+
+  /* Nested Radii */
+  --radius-panel: 12px;
+  --radius-control: 8px;
+  --radius-tag: 6px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-fast: 140ms;
+  --motion-panel: 200ms;
+
+  /* Typography (Thai-optimized) */
+  --font-ui: "IBM Plex Sans Thai", "Noto Sans Thai", "Leelawadee UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", "Consolas", "Menlo", ui-monospace, monospace;
+
+  accent-color: var(--accent-primary);
+  scrollbar-color: #3a383f #121214;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-panel: 0ms;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background-color: var(--surface-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgba(212, 162, 56, 0.28);
+  color: var(--ink-primary);
+}
+
+*:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+@supports not (scrollbar-color: auto) {
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: #121214;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: #3a383f;
+    border-radius: 5px;
+    border: 2px solid #121214;
+  }
+}
+
+/* Native modal <dialog> top-layer & scroll containment */
+dialog:modal {
+  overscroll-behavior: contain;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--surface-panel);
+  color: var(--ink-primary);
+  padding: 0;
+  max-width: min(720px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  width: 100%;
+  margin: auto;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), var(--highlight-top);
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: var(--motion-panel);
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog:modal {
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+dialog[open]:modal {
+  opacity: 1;
+}
+
+@starting-style {
+  dialog[open]:modal {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open]:modal {
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    dialog[open]:modal {
+      transform: translateY(6px) scale(0.98);
+    }
+  }
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(6, 6, 8, 0);
+  transition-property: background-color, display, overlay;
+  transition-duration: var(--motion-panel);
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+
+dialog[open]::backdrop {
+  background-color: rgba(6, 6, 8, 0.78);
+}
+
+@starting-style {
+  dialog[open]::backdrop {
+    background-color: rgba(6, 6, 8, 0);
+  }
+}
+
+/* Native [popover] top-layer entry/exit animations */
+[popover].tw-popover {
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+
+[popover].tw-popover[data-placement="top"] {
+  transform-origin: bottom right;
+}
+
+[popover].tw-popover[data-placement="top"][data-align="start"] {
+  transform-origin: bottom left;
+}
+
+[popover].tw-popover[data-placement="bottom"] {
+  transform-origin: top right;
+}
+
+[popover].tw-popover[data-placement="bottom"][data-align="start"] {
+  transform-origin: top left;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [popover].tw-popover[data-placement="top"] {
+    transform: translateY(4px) scale(0.98);
+  }
+
+  [popover].tw-popover[data-placement="bottom"] {
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+[popover].tw-popover:popover-open {
+  opacity: 1;
+}
+
+@starting-style {
+  [popover].tw-popover:popover-open {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [popover].tw-popover:popover-open {
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    [popover].tw-popover[data-placement="top"]:popover-open {
+      transform: translateY(4px) scale(0.98);
+    }
+
+    [popover].tw-popover[data-placement="bottom"]:popover-open {
+      transform: translateY(-4px) scale(0.98);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog:modal,
+  dialog::backdrop,
+  [popover].tw-popover {
+    transition-duration: 80ms;
+  }
+}
+
+/* Toast top-layer host */
+.tw-toast-popover {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+  color: inherit;
+}
+
+.tw-toast-popover:popover-open {
+  display: block;
+}
+
+/* Native <details> progressive disclosure */
+.tw-details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.tw-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.tw-details > summary .tw-details-chevron {
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+.tw-details[open] > summary .tw-details-chevron {
+  transform: rotate(90deg);
+}
+
+.tw-details::details-content {
+  overflow: clip;
+  contain: layout;
+}
+
+.tw-details:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tw-details::details-content {
+    interpolate-size: allow-keywords;
+    transition: block-size var(--motion-panel) var(--ease-out),
+      content-visibility var(--motion-panel) var(--ease-out);
+    transition-behavior: allow-discrete;
+  }
+}
+
+/* Subtle range slider styling matching Obsidian & Medallion palette */
+input[type="range"].tw-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+}
+
+input[type="range"].tw-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent-primary);
+  border: 2px solid var(--surface-panel);
+  cursor: grab;
+  transition: transform var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out);
+}
+
+input[type="range"].tw-range::-webkit-slider-thumb:hover {
+  background: var(--accent-hover);
+  transform: scale(1.08);
+}
+
+/* Custom select arrow guard across Edge WebView2 & WKWebView */
+select.tw-select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+
+select.tw-select::-ms-expand {
+  display: none;
+}
+
+@supports (appearance: base-select) {
+  select.tw-select,
+  select.tw-select::picker(select) {
+    appearance: base-select;
+  }
+
+  select.tw-select {
+    align-items: center;
+  }
+
+  select.tw-select::picker-icon {
+    display: none;
+  }
+
+  select.tw-select::picker(select) {
+    background-color: var(--surface-panel);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-panel);
+    padding: 4px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), var(--highlight-top);
+  }
+
+  select.tw-select option {
+    padding: 6px 10px;
+    border-radius: var(--radius-tag);
+    cursor: pointer;
+  }
+
+  select.tw-select option:hover,
+  select.tw-select option:focus-visible {
+    background-color: var(--surface-elevated);
+  }
+
+  select.tw-select option::checkmark {
+    color: var(--accent-primary);
+  }
+}
+
+/* Smooth CSS Grid conditional disclosure */
+.tw-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--motion-panel) var(--ease-out),
+    opacity var(--motion-fast) var(--ease-out);
+}
+
+.tw-collapse[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+/* Restrained, GPU-composited micro-animations */
+@keyframes tw-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tw-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tw-step-forward {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes tw-step-back {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes tw-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes tw-pulse-once {
+  0% {
+    box-shadow: 0 0 0 0 rgba(212, 162, 56, 0.45);
+    background-color: rgba(212, 162, 56, 0.14);
+  }
+  100% {
+    box-shadow: 0 0 0 6px rgba(212, 162, 56, 0);
+    background-color: transparent;
+  }
+}
+
+@keyframes tw-progress-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+@keyframes tw-progress-indeterminate {
+  0% {
+    transform: translateX(-60%) scaleX(0.45);
+  }
+  50% {
+    transform: translateX(40%) scaleX(0.55);
+  }
+  100% {
+    transform: translateX(160%) scaleX(0.45);
+  }
+}
+
+.tw-screen-enter {
+  animation: tw-fade-up 160ms var(--ease-out) both;
+}
+
+.tw-slide-up {
+  animation: tw-slide-up 180ms var(--ease-out) both;
+}
+
+.tw-step-forward {
+  animation: tw-step-forward 180ms var(--ease-out) both;
+}
+
+.tw-step-back {
+  animation: tw-step-back 180ms var(--ease-out) both;
+}
+
+.tw-pop-in {
+  animation: tw-pop-in 160ms var(--ease-out) both;
+}
+
+.tw-pulse-once {
+  animation: tw-pulse-once 520ms var(--ease-out) 1;
+}
+
+.tw-progress-shimmer {
+  position: absolute;
+  inset: 0;
+  width: 50%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 248, 232, 0) 0%,
+    rgba(255, 248, 232, 0.42) 50%,
+    rgba(255, 248, 232, 0) 100%
+  );
+  animation: tw-progress-shimmer 1.25s linear infinite;
+}
+
+.tw-progress-indeterminate {
+  position: absolute;
+  inset: 0;
+  width: 65%;
+  background: var(--accent-primary);
+  border-radius: 9999px;
+  transform-origin: left center;
+  animation: tw-progress-indeterminate 1.2s var(--ease-out) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tw-collapse {
+    transition-duration: 0ms;
+  }
+
+  .tw-screen-enter,
+  .tw-slide-up,
+  .tw-step-forward,
+  .tw-step-back,
+  .tw-pop-in,
+  .tw-pulse-once {
+    animation: none;
+  }
+
+  .tw-progress-shimmer {
+    display: none;
+  }
+
+  .tw-progress-indeterminate {
+    animation: none;
+    transform: translateX(0) scaleX(0.35);
+  }
+}

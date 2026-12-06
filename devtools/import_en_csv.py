@@ -16,10 +16,13 @@ import re
 import sys
 import time
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.dirname(__file__))
 
-from core.custom import REWORK_NAME, REWORK_TAB as TAB, parse_sheet_id
-from devtools.export_untranslated import COLUMN_WIDTHS, HEADER, _client, _existing_rows, _format
+from export_untranslated import COLUMN_WIDTHS, HEADER, _client, _existing_rows, _format
+from rust_bridge import parse_sheet_id
+
+REWORK_NAME = "ThaiW3 - ปรับปรุงใหม่"
+TAB = "ภาษาไทย - รอปล่อย"
 
 ROW_START = re.compile(r"^(\d+)\|[0-9A-Fa-f]*\|[^|]*\|")
 BATCH_ROWS = 10_000

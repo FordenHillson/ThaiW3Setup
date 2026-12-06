@@ -1,0 +1,38 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/thaiw3-core",
+    "src-tauri",
+]
+
+[workspace.package]
+version = "1.0.0-alpha.1"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/FordenHillson/ThaiW3Setup"
+
+[workspace.dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+clap = { version = "4", features = ["derive"] }
+crc32fast = "1"
+flate2 = "1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "webp"] }
+plist = "1"
+quick-xml = "0.37"
+rayon = "1"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls-webpki-roots", "rustls-tls-native-roots"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha1 = "0.10"
+thiserror = "2"
+tracing = "0.1"
+uuid = { version = "1", features = ["v4"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+zopfli = "0.8"
+
+[profile.dev.package.miniz_oxide]
+opt-level = 3
+
+[profile.dev.package.zopfli]
+opt-level = 3

@@ -29,17 +29,40 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.dirname(__file__))
 
-from core.custom import (COMMUNITY_ID, NAME_TABS, TAB_CHARACTERS, TAB_GWENT, TAB_ITEMS, TAB_MONSTERS, TAB_OTHER,
-                         TAB_PLACES, TAB_QUESTS, TAB_SKILLS, Overrides, get_custom)
-from core.game_detect import identify
-from core.options import load_options
-from core.sheet import get_translations
-from core.text_builder import _load_merged, _thai_for
-from core.w3strings import hash_key
 from export_untranslated import _client
 from game_index import GameIndex, build_index
+from rust_bridge import (
+    COMMUNITY_ID,
+    NAME_TABS,
+    TAB_CHARACTERS,
+    TAB_GWENT,
+    TAB_ITEMS,
+    TAB_MONSTERS,
+    TAB_OTHER,
+    TAB_PLACES,
+    TAB_QUESTS,
+    TAB_SKILLS,
+    dump_merged,
+    export_custom_sheet,
+    export_main_sheet,
+    hash_key,
+)
+
+
+def _normalize(text: str) -> str:
+    return re.sub(r"\s+", " ", (text or "").strip().lower())
+
+
+def _thai_for(sid: int, en_text: str, thai: dict[int, str], by_text: dict[str, str] | None, _overrides=None) -> str | None:
+    if sid in thai and thai[sid]:
+        return thai[sid]
+    if by_text and en_text.strip():
+        val = by_text.get(_normalize(en_text))
+        if val:
+            return val
+    return None
 
 QUEST_SHEET = "1X2VOm21x5ow_duSutaXV3AsCdz2YT1RVZZQoiPZHp14"
 HEADER = ["ID", "ENGLISH", "THAI", "TRANSLATE", "NOTE"]
@@ -290,7 +313,7 @@ def collect(english, thai: dict[int, str], by_text: dict[str, str] | None,
     """tab -> English name -> string ids, and English quest name -> current Thai (prefill).
     ``known`` is game_tabs(): the tab of each string id the game files explain."""
     known = known or {}
-    none = Overrides()
+    none = None
     tabs: dict[str, dict[str, list[int]]] = {t: {} for t in NAME_TABS}
     prefill: dict[str, str] = {}
     for sid in sorted(quests):
@@ -578,14 +601,12 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="read the sheet and report the changes without writing")
     args = ap.parse_args()
 
-    game = identify(args.game or load_options().game_path)
-    if not game.supported:
-        sys.exit(f"unsupported game folder: {game.label}")
-    english = _load_merged(game, "en", [])
-    index = build_index(game.path, english)
+    english, game_path = dump_merged(args.game, "en")
+    index = build_index(game_path, english)
     known, weak = game_tabs(english, index)
-    tr = get_translations()
-    found, prefill = collect(english, tr.thai, tr.by_text, get_custom(QUEST_SHEET), known)
+    thai, by_text = export_main_sheet()
+    quests = export_custom_sheet(QUEST_SHEET)
+    found, prefill = collect(english, thai, by_text, quests, known)
 
     sh = None
     sheets = {}

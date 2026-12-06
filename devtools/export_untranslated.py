@@ -19,14 +19,9 @@ import os
 import sys
 import time
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.dirname(__file__))
 
-from core.custom import UNTRANSLATED_TAB as TAB, default_sheets, merged_overrides, parse_sheet_id, sheet_key
-from core.game_detect import identify
-from core.options import load_options
-from core.paths import app_data_dir
-from core.sheet import get_translations
-from core.text_builder import untranslated
+from rust_bridge import UNTRANSLATED_TAB as TAB, app_data_dir, dump_untranslated, parse_sheet_id
 
 HEADER = ["ID", "ENGLISH", "TRANSLATE", "NOTE"]
 UNTRANSLATED_TH = "\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e17\u0e35\u0e48\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e41\u0e1b\u0e25"  # "untranslated text"
@@ -142,14 +137,9 @@ def main():
     if args.sheet and not sheet_id:
         sys.exit(f"not a sheet id or URL: {args.sheet}")
 
-    game = identify(args.game or load_options().game_path)
-    if not game.supported:
-        sys.exit(f"unsupported game folder: {game.label}")
-    tr = get_translations()
-    # the name tabs of the same sheet still count as translations
-    skip = {sheet_id, f"{sheet_id}#{TAB}"}
-    sheets = [s for s in default_sheets() if sheet_key(s) not in skip]
-    pending = untranslated(game, tr.thai, tr.by_text, merged_overrides(sheets))
+    skip = [k for k in (sheet_id, f"{sheet_id}#{TAB}" if sheet_id else None) if k]
+    dumped = dump_untranslated(args.game, skip_sheets=skip)
+    pending = {int(k): v for k, v in dumped["untranslated"].items()}
     print(f"{len(pending):,} untranslated strings")
 
     sh = ws = None
