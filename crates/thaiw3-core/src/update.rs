@@ -47,6 +47,43 @@ pub fn parse_version(tag: &str) -> Vec<u32> {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+enum PreIdent {
+    Num(u32),
+    Text(String),
+}
+
+fn version_sort_key(tag: &str) -> (Vec<u32>, bool, Vec<PreIdent>) {
+    let trimmed = tag.trim().trim_start_matches(['v', 'V']);
+    let without_build = trimmed.split_once('+').map(|(a, _)| a).unwrap_or(trimmed);
+    let (core_str, pre_str) = match without_build.split_once('-') {
+        Some((before, after)) if before.bytes().any(|b| b.is_ascii_digit()) => {
+            (before, Some(after))
+        }
+        _ => (without_build, None),
+    };
+
+    let core_nums = parse_version(core_str);
+    let Some(pre) = pre_str.filter(|s| !s.is_empty()) else {
+        return (core_nums, true, Vec::new());
+    };
+
+    let idents = pre
+        .split('.')
+        .filter(|p| !p.is_empty())
+        .map(|part| {
+            if part.bytes().all(|b| b.is_ascii_digit()) {
+                if let Ok(n) = part.parse::<u32>() {
+                    return PreIdent::Num(n);
+                }
+            }
+            PreIdent::Text(part.to_ascii_lowercase())
+        })
+        .collect();
+
+    (core_nums, false, idents)
+}
+
 /// Pick the `.zip` asset matching the current OS (`macos` tag iff `macos` is true).
 pub fn pick_download_for_os(assets: &[Asset], is_macos: bool) -> String {
     for asset in assets {
@@ -121,7 +158,7 @@ pub(crate) fn select_latest_from_json(
     }
 
     let arr = releases_json?.as_array()?;
-    let mut best: Option<(Vec<u32>, ReleaseInfo)> = None;
+    let mut best: Option<((Vec<u32>, bool, Vec<PreIdent>), ReleaseInfo)> = None;
     for rel in arr {
         if rel.get("draft").and_then(|v| v.as_bool()).unwrap_or(false) {
             continue;
@@ -129,7 +166,7 @@ pub(crate) fn select_latest_from_json(
         let Some(info) = parse_release_value(rel, true) else {
             continue;
         };
-        let key = parse_version(&info.version);
+        let key = version_sort_key(&info.version);
         if best.as_ref().is_none_or(|(b_key, _)| key > *b_key) {
             best = Some((key, info));
         }
@@ -152,7 +189,7 @@ pub fn fetch_latest() -> Option<ReleaseInfo> {
 }
 
 pub fn is_newer(remote: &str, local: &str) -> bool {
-    parse_version(remote) > parse_version(local)
+    version_sort_key(remote) > version_sort_key(local)
 }
 
 pub fn check_for_update() -> Option<ReleaseInfo> {
@@ -244,5 +281,16 @@ mod tests {
         assert_eq!(parse_version("nonsense"), vec![0]);
         assert!(is_newer("1.0.0", "0.6.4"));
         assert!(!is_newer("0.6.4", "1.0.0"));
+
+        // SemVer pre-release ordering
+        assert!(is_newer("1.0.0-alpha.1", "0.6.4"));
+        assert!(is_newer("1.0.0-alpha.2", "1.0.0-alpha.1"));
+        assert!(!is_newer("1.0.0-alpha.1", "1.0.0-alpha.2"));
+        assert!(is_newer("1.0.0-alpha.10", "1.0.0-alpha.2"));
+        assert!(is_newer("1.0.0-beta.1", "1.0.0-alpha.2"));
+        assert!(is_newer("1.0.0", "1.0.0-alpha.2"));
+        assert!(!is_newer("1.0.0-alpha.2", "1.0.0"));
+        assert!(!is_newer("macos-preview-0.4.8", "0.6.4"));
+        assert!(is_newer("0.6.4", "macos-preview-0.4.8"));
     }
 }

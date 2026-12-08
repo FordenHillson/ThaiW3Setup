@@ -125,16 +125,34 @@ enum Commands {
     Status {
         #[arg(long)]
         game: Option<String>,
+        #[arg(
+            value_name = "PATH",
+            conflicts_with = "game",
+            help = "Path to game folder (shorthand for --game)"
+        )]
+        path: Option<String>,
     },
     /// Remove installed Thai mods from the game folder
     Uninstall {
         #[arg(long)]
         game: Option<String>,
+        #[arg(
+            value_name = "PATH",
+            conflicts_with = "game",
+            help = "Path to game folder (shorthand for --game)"
+        )]
+        path: Option<String>,
     },
     /// Download the latest translation and count what an install would translate
     Check {
         #[arg(long)]
         game: Option<String>,
+        #[arg(
+            value_name = "PATH",
+            conflicts_with = "game",
+            help = "Path to game folder (shorthand for --game)"
+        )]
+        path: Option<String>,
     },
     /// Install Thai translation mods into the game folder
     Install {
@@ -148,7 +166,7 @@ enum Commands {
         )]
         yes: bool,
     },
-    /// Build the mods into OUT\ThaiW3_mods (or ThaiW3_mods.zip with --zip)
+    /// Build the mods into OUT/ThaiW3_mods (or ThaiW3_mods.zip with --zip)
     Export {
         #[arg(long)]
         game: Option<String>,
@@ -378,8 +396,8 @@ fn run_inner() -> Result<ExitCode, String> {
             }
             Ok(ExitCode::SUCCESS)
         }
-        Commands::Status { game } => {
-            let game_path = resolve_game_path(game)?;
+        Commands::Status { game, path } => {
+            let game_path = resolve_game_path(game.or(path))?;
             let st = status(&identify(Path::new(&game_path), ""));
             println!("installed: {}", st.installed);
             println!("version: {}", st.version);
@@ -393,8 +411,8 @@ fn run_inner() -> Result<ExitCode, String> {
             println!("game_updated: {}", st.game_updated);
             Ok(ExitCode::SUCCESS)
         }
-        Commands::Uninstall { game } => {
-            let game_path = resolve_game_path(game)?;
+        Commands::Uninstall { game, path } => {
+            let game_path = resolve_game_path(game.or(path))?;
             let removed = uninstall(Path::new(&game_path)).map_err(|e| e.to_string())?;
             let text = if removed.is_empty() {
                 "-".to_string()
@@ -404,8 +422,8 @@ fn run_inner() -> Result<ExitCode, String> {
             println!("removed: {text}");
             Ok(ExitCode::SUCCESS)
         }
-        Commands::Check { game } => {
-            let game_path = resolve_game_path(game)?;
+        Commands::Check { game, path } => {
+            let game_path = resolve_game_path(game.or(path))?;
             let mut opts = load_options();
             opts.game_path = game_path.clone();
             let report = check_coverage(&opts, &progress_print).map_err(|e| e.to_string())?;
@@ -832,5 +850,67 @@ pub fn run_cli() -> ExitCode {
             eprintln!("error: {msg}");
             ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cli_parses_positional_and_flag_game_paths() {
+        let parsed = Cli::try_parse_from(["ThaiW3Setup", "status", "/games/w3"]).unwrap();
+        match parsed.cmd {
+            Commands::Status { game, path } => {
+                assert_eq!(game, None);
+                assert_eq!(path.as_deref(), Some("/games/w3"));
+            }
+            _ => panic!("expected Status command"),
+        }
+
+        let parsed = Cli::try_parse_from(["ThaiW3Setup", "status", "--game", "/games/w3"]).unwrap();
+        match parsed.cmd {
+            Commands::Status { game, path } => {
+                assert_eq!(game.as_deref(), Some("/games/w3"));
+                assert_eq!(path, None);
+            }
+            _ => panic!("expected Status command"),
+        }
+
+        let parsed = Cli::try_parse_from(["ThaiW3Setup", "status"]).unwrap();
+        match parsed.cmd {
+            Commands::Status { game, path } => {
+                assert_eq!(game, None);
+                assert_eq!(path, None);
+            }
+            _ => panic!("expected Status command"),
+        }
+
+        let parsed = Cli::try_parse_from(["ThaiW3Setup", "uninstall", "/games/w3"]).unwrap();
+        match parsed.cmd {
+            Commands::Uninstall { game, path } => {
+                assert_eq!(game, None);
+                assert_eq!(path.as_deref(), Some("/games/w3"));
+            }
+            _ => panic!("expected Uninstall command"),
+        }
+
+        let parsed = Cli::try_parse_from(["ThaiW3Setup", "check", "/games/w3"]).unwrap();
+        match parsed.cmd {
+            Commands::Check { game, path } => {
+                assert_eq!(game, None);
+                assert_eq!(path.as_deref(), Some("/games/w3"));
+            }
+            _ => panic!("expected Check command"),
+        }
+
+        assert!(Cli::try_parse_from([
+            "ThaiW3Setup",
+            "status",
+            "--game",
+            "/a",
+            "/b",
+        ])
+        .is_err());
     }
 }

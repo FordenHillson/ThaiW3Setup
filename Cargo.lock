@@ -4486,7 +4486,7 @@ dependencies = [
 
 [[package]]
 name = "thaiw3-core"
-version = "1.0.0-alpha.1"
+version = "1.0.0-alpha.2"
 dependencies = [
  "chrono",
  "crc32fast",
@@ -4512,7 +4512,7 @@ dependencies = [
 
 [[package]]
 name = "thaiw3-setup"
-version = "1.0.0-alpha.1"
+version = "1.0.0-alpha.2"
 dependencies = [
  "base64 0.22.1",
  "clap",

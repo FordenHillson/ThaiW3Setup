@@ -205,7 +205,7 @@ jobs:
       - name: Smoke test
         run: |
           dist/ThaiW3Setup.app/Contents/MacOS/ThaiW3Setup --version
-          codesign --verify --deep --strict dist/ThaiW3Setup.app || true
+          codesign --verify --deep --strict dist/ThaiW3Setup.app
 
       - name: Upload build
         uses: actions/upload-artifact@v4
@@ -234,6 +234,8 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          make_latest: ${{ contains(github.ref_name, '-') && 'false' || 'true' }}
           body_path: release/notes.md
           files: |
             release/*.zip

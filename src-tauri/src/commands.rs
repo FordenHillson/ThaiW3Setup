@@ -700,7 +700,9 @@ pub async fn install_mod(
             }
             true
         };
-        let rep = install_cancellable(&opts, &progress, &mut confirm, force_download, &cancel)
+        let mut install_opts = opts.clone();
+        install_opts.thai_logo = false;
+        let rep = install_cancellable(&install_opts, &progress, &mut confirm, force_download, &cancel)
             .map_err(|e| e.to_string())?;
         let _ = core_save_options(&opts);
         Ok(rep)
@@ -730,11 +732,13 @@ pub async fn export_mod(
                 message: message.to_string(),
             });
         };
+        let mut export_opts = opts.clone();
+        export_opts.thai_logo = false;
         let out_path = Path::new(&out_dir);
         let rep = if zip {
-            core_export_zip(&opts, out_path, &progress, force_download, &cancel)
+            core_export_zip(&export_opts, out_path, &progress, force_download, &cancel)
         } else {
-            core_export(&opts, out_path, &progress, force_download, &cancel)
+            core_export(&export_opts, out_path, &progress, force_download, &cancel)
         }
         .map_err(|e| e.to_string())?;
         let _ = core_save_options(&opts);

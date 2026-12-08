@@ -194,7 +194,7 @@ export function App() {
 
   const handleDiscardChanges = () => {
     if (!ws.status?.options) return;
-    ws.setOptionsFull(ws.status.options);
+    ws.setOptionsFull({ ...ws.status.options, thai_logo: opts.thai_logo });
     setHasSessionEdits(false);
     pushToast("ยกเลิกการปรับแต่งที่ยังไม่ติดตั้งแล้ว", "neutral");
   };
@@ -208,12 +208,14 @@ export function App() {
 
   const handleOpenMods = () => {
     if (!ws.currentGame?.path) return;
-    void openFolder(`${ws.currentGame.path}\\mods`);
+    const base = ws.currentGame.path.replace(/[\\/]+$/, "");
+    const sep = base.includes("\\") ? "\\" : "/";
+    void openFolder(`${base}${sep}mods`);
   };
 
   const executeInstall = async (decisions: InstallDecisions) => {
     const rep = await op.run("กำลังติดตั้งภาษาไทย...", (onProgress) =>
-      installMod({ ...opts, thai_logo: false }, false, decisions, onProgress),
+      installMod(opts, false, decisions, onProgress),
     );
     if (rep) {
       setCoverageReport(rep);
@@ -269,7 +271,7 @@ export function App() {
     );
     if (!outDir) return;
     const rep = await op.run(zip ? "กำลังสร้างไฟล์ zip..." : "กำลังสร้างไฟล์...", (onProgress) =>
-      exportMod({ ...opts, thai_logo: false }, outDir, zip, false, onProgress),
+      exportMod(opts, outDir, zip, false, onProgress),
     );
     if (rep) {
       setCoverageReport(rep);
