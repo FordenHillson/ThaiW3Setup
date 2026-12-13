@@ -20,8 +20,8 @@ use thaiw3_core::options::{
     MODE_THAI, SLOT_EN, SLOT_TR,
 };
 use thaiw3_core::progress::{noop, CancelToken};
-use thaiw3_core::sheet::{get_translations, save_json};
-use thaiw3_core::text_builder::{load_merged, thai_for, untranslated};
+use thaiw3_core::sheet::{get_translations, get_translations_for_search, save_json_with_origins};
+use thaiw3_core::text_builder::{coverage, is_unused_dev_id, load_merged, thai_for, untranslated};
 use thaiw3_core::update::check_for_update;
 use thaiw3_core::w3strings::hash_key;
 use thaiw3_core::{APP_NAME, VERSION};
@@ -542,22 +542,18 @@ fn run_inner() -> Result<ExitCode, String> {
                     .collect()
             };
             let tr = get_translations(refresh, true, &noop).map_err(|e| e.to_string())?;
-            let overrides = merged_overrides(&sheets, refresh, &noop);
+            let mut overrides = merged_overrides(&sheets, refresh, &noop);
+            overrides.apply_rework_priority(&tr);
             let pending =
                 untranslated(&g, &tr.thai, Some(&tr.by_text), &overrides).map_err(|e| e.to_string())?;
-            let mut merged_skipped = Vec::new();
-            let total = load_merged(&g, "en", &mut merged_skipped)
-                .map(|m| {
-                    m.strings
-                        .keys()
-                        .filter(|id| !overrides.excluded.contains(id))
-                        .count()
-                })
-                .unwrap_or(0);
-            let translated = total.saturating_sub(pending.len());
+            let (translated, total) =
+                coverage(&g, &tr.thai, Some(&tr.by_text), &overrides).map_err(|e| e.to_string())?;
             let mut thai_strings: BTreeMap<String, String> = BTreeMap::new();
             if let Some(m) = load_merged(&g, "en", &mut Vec::new()) {
                 for (id, en_txt) in m.strings {
+                    if is_unused_dev_id(id) {
+                        continue;
+                    }
                     if let Some(th) = thai_for(id, &en_txt, &tr.thai, Some(&tr.by_text), &overrides) {
                         thai_strings.insert(id.to_string(), th.to_string());
                     }
@@ -606,10 +602,18 @@ fn run_inner() -> Result<ExitCode, String> {
                 return Ok(ExitCode::SUCCESS);
             }
 
-            let tr = get_translations(refresh, true, &noop).map_err(|e| e.to_string())?;
+            let tr = get_translations_for_search(refresh, true, &noop).map_err(|e| e.to_string())?;
             if let Some(ref gz_path) = gz_out {
-                save_json(gz_path, &tr.thai, &tr.by_text, tr.fetched_at)
-                    .map_err(|e| e.to_string())?;
+                save_json_with_origins(
+                    gz_path,
+                    &tr.thai,
+                    &tr.by_text,
+                    tr.fetched_at,
+                    &tr.origin_sheets,
+                    &tr.id_origins,
+                    &tr.text_origins,
+                )
+                .map_err(|e| e.to_string())?;
             }
             let thai: BTreeMap<String, String> = tr
                 .thai
