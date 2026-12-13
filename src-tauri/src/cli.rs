@@ -53,6 +53,12 @@ enum SlotArg {
 struct StyleArgs {
     #[arg(long, value_parser = parse_font)]
     font: Option<String>,
+    #[arg(long, value_parser = parse_font, help = "Secondary font for dialogue, subtitles, choices, and oneliners")]
+    font_dialog: Option<String>,
+    #[arg(long, value_parser = parse_font, help = "Secondary font for quest, character, and location titles")]
+    font_title: Option<String>,
+    #[arg(long, value_parser = parse_font, help = "Secondary font for books, letters, notes, and noticeboards")]
+    font_book: Option<String>,
     #[arg(long, value_enum)]
     mode: Option<ModeArg>,
     #[arg(long)]
@@ -244,6 +250,18 @@ fn resolve_game_path(arg: Option<String>) -> Result<String, String> {
 fn apply_style_args(opts: &mut InstallOptions, style: &StyleArgs) -> Result<(), String> {
     if let Some(ref f) = style.font {
         opts.font = f.clone();
+    }
+    if style.font_dialog.is_some() || style.font_title.is_some() || style.font_book.is_some() {
+        opts.mix_fonts = true;
+        if let Some(ref f) = style.font_dialog {
+            opts.font_dialog = f.clone();
+        }
+        if let Some(ref f) = style.font_title {
+            opts.font_title = f.clone();
+        }
+        if let Some(ref f) = style.font_book {
+            opts.font_book = f.clone();
+        }
     }
     if let Some(ref m) = style.mode {
         opts.mode = match m {
