@@ -839,7 +839,8 @@ fn build_mods(
     report.fetched = tr.age_text();
 
     let p_custom = scaled(progress, 0.38, 0.45);
-    let overrides = merged_overrides(&opts.custom_sheets, force_download, &p_custom);
+    let mut overrides = merged_overrides(&opts.custom_sheets, force_download, &p_custom);
+    overrides.apply_rework_priority(&tr);
     cancel.check()?;
     report.custom = overrides.strings.len();
 
@@ -1407,7 +1408,8 @@ pub fn check_coverage(
     report.fetched = tr.age_text();
 
     let p_custom = scaled(progress, 0.8, 0.95);
-    let overrides = merged_overrides(&opts.custom_sheets, true, &p_custom);
+    let mut overrides = merged_overrides(&opts.custom_sheets, true, &p_custom);
+    overrides.apply_rework_priority(&tr);
     report.custom = overrides.strings.len();
 
     let (translated, total) = coverage(&game, &tr.thai, Some(&tr.by_text), &overrides)?;
