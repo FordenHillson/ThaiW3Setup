@@ -10,6 +10,7 @@ import {
 
 interface UiScaleControlProps {
   scale: number;
+  modKey?: "⌘" | "Ctrl";
   onSetScale: (next: number) => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
@@ -18,6 +19,7 @@ interface UiScaleControlProps {
 
 export function UiScaleControl({
   scale,
+  modKey = "Ctrl",
   onSetScale,
   onZoomIn,
   onZoomOut,
@@ -57,7 +59,7 @@ export function UiScaleControl({
         aria-expanded={open}
         aria-controls={panelId}
         aria-label="ปรับขนาดหน้าจอ"
-        title="ปรับขนาดหน้าจอและตัวอักษร (Ctrl + / - / 0)"
+        title={`ปรับขนาดหน้าจอและตัวอักษร (${modKey} + / - / 0)`}
         onClick={() => setOpen((v) => !v)}
         className={`inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-control)] border px-2.5 py-1 text-xs font-medium transition-colors duration-[var(--motion-fast)] cursor-pointer ${
           isCustom || open
@@ -116,7 +118,7 @@ export function UiScaleControl({
             <button
               type="button"
               aria-label="คืนค่าอัตโนมัติ"
-              title="คืนค่าอัตโนมัติ (Ctrl + 0)"
+              title={`คืนค่าอัตโนมัติ (${modKey} + 0)`}
               disabled={!isCustom}
               onClick={onReset}
               className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
@@ -146,7 +148,8 @@ export function UiScaleControl({
           </div>
 
           <div className="mt-2.5 border-t border-[var(--border-subtle)] pt-2 text-xs text-[var(--ink-muted)]">
-            ขยายอัตโนมัติตามหน้าต่าง · คีย์ลัด <kbd className="font-mono text-[var(--ink-secondary)]">Ctrl + / - / 0</kbd>
+            ขยายอัตโนมัติตามหน้าต่าง · คีย์ลัด{" "}
+            <kbd className="font-mono text-[var(--ink-secondary)]">{modKey} + / - / 0</kbd>
           </div>
         </div>
       )}

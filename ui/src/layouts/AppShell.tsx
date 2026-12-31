@@ -307,6 +307,7 @@ export function AppShell({
             {uiScale && (
               <UiScaleControl
                 scale={uiScale.scale}
+                modKey={uiScale.modKey}
                 onSetScale={(next) => uiScale.setScale(next, true)}
                 onZoomIn={uiScale.zoomIn}
                 onZoomOut={uiScale.zoomOut}

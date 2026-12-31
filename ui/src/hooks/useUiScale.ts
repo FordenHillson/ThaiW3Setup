@@ -12,14 +12,24 @@ import {
 
 export interface UiScaleState {
   scale: number;
+  modKey: "⌘" | "Ctrl";
   setScale: (next: number, notify?: boolean) => void;
   zoomIn: () => void;
   zoomOut: () => void;
   resetScale: () => void;
 }
 
-export function useUiScale(onNotify?: (message: string) => void): UiScaleState {
+function detectMacPlatform(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+}
+
+export function useUiScale(
+  onNotify?: (message: string) => void,
+  isMacos?: boolean,
+): UiScaleState {
   const [scale, setScaleState] = useState<number>(() => loadSavedUiScale());
+  const modKey: "⌘" | "Ctrl" = (isMacos ?? detectMacPlatform()) ? "⌘" : "Ctrl";
 
   useEffect(() => {
     applyUiScaleToDocument(scale);
@@ -35,11 +45,13 @@ export function useUiScale(onNotify?: (message: string) => void): UiScaleState {
         if (clamped === UI_SCALE_DEFAULT) {
           onNotify("ขนาดหน้าจอ: อัตโนมัติ (100%)");
         } else {
-          onNotify(`ขนาดหน้าจอ: ${formatUiScalePercent(clamped)} (กด Ctrl+0 เพื่อคืนค่าอัตโนมัติ)`);
+          onNotify(
+            `ขนาดหน้าจอ: ${formatUiScalePercent(clamped)} (กด ${modKey}+0 เพื่อคืนค่าอัตโนมัติ)`,
+          );
         }
       }
     },
-    [onNotify],
+    [onNotify, modKey],
   );
 
   const zoomIn = useCallback(() => {
@@ -48,11 +60,13 @@ export function useUiScale(onNotify?: (message: string) => void): UiScaleState {
       if (next !== prev) {
         saveUiScale(next);
         applyUiScaleToDocument(next);
-        onNotify?.(`ขนาดหน้าจอ: ${formatUiScalePercent(next)} (กด Ctrl+0 เพื่อคืนค่าอัตโนมัติ)`);
+        onNotify?.(
+          `ขนาดหน้าจอ: ${formatUiScalePercent(next)} (กด ${modKey}+0 เพื่อคืนค่าอัตโนมัติ)`,
+        );
       }
       return next;
     });
-  }, [onNotify]);
+  }, [onNotify, modKey]);
 
   const zoomOut = useCallback(() => {
     setScaleState((prev) => {
@@ -60,11 +74,13 @@ export function useUiScale(onNotify?: (message: string) => void): UiScaleState {
       if (next !== prev) {
         saveUiScale(next);
         applyUiScaleToDocument(next);
-        onNotify?.(`ขนาดหน้าจอ: ${formatUiScalePercent(next)} (กด Ctrl+0 เพื่อคืนค่าอัตโนมัติ)`);
+        onNotify?.(
+          `ขนาดหน้าจอ: ${formatUiScalePercent(next)} (กด ${modKey}+0 เพื่อคืนค่าอัตโนมัติ)`,
+        );
       }
       return next;
     });
-  }, [onNotify]);
+  }, [onNotify, modKey]);
 
   const resetScale = useCallback(() => {
     setScale(UI_SCALE_DEFAULT, true);
@@ -97,5 +113,5 @@ export function useUiScale(onNotify?: (message: string) => void): UiScaleState {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [zoomIn, zoomOut, resetScale]);
 
-  return { scale, setScale, zoomIn, zoomOut, resetScale };
+  return { scale, modKey, setScale, zoomIn, zoomOut, resetScale };
 }

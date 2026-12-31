@@ -116,7 +116,7 @@ export function App() {
     (message: string) => pushToast(message, "neutral"),
     [pushToast],
   );
-  const uiScale = useUiScale(notifyScale);
+  const uiScale = useUiScale(notifyScale, appInfo?.isMacos);
 
   const handleToastPauseChange = useCallback(
     (id: string, paused: boolean) => {
