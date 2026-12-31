@@ -349,20 +349,25 @@ export const mockIpc = {
       compat: [
         {
           key: "inkandiron",
-          label: "Ink and Iron",
-          patchName: "",
-          modPatchDefault: "mod0000_ThaiInkAndIron",
-          state: "no_patch",
-          shortText: "ต้องทำแพตช์",
-          message: "พบ Ink and Iron (1 ส่วน) แต่ยังไม่มีแพตช์ภาษาไทย",
-          tone: "Warn",
-          parts: ["modInkAndIron"],
+          label: "Ink and Iron - UI HUD",
+          patchName: mockOptions.compat.includes("inkandiron") ? "mod0000_ThaiPatch_InkAndIron" : "",
+          modPatchDefault: "mod0000_ThaiPatch_InkAndIron",
+          state: mockOptions.compat.includes("inkandiron") ? "ok" : "no_patch",
+          shortText: mockOptions.compat.includes("inkandiron") ? "พร้อมใช้" : "รอแพตช์",
+          message: mockOptions.compat.includes("inkandiron")
+            ? "แพตช์ mod0000_ThaiPatch_InkAndIron พร้อมใช้ (3 ส่วน · ข้าม 1 ส่วนเสริม)"
+            : "พบ 3 ส่วนที่ต้องแพตช์ · 1 ส่วนเสริมไม่ต้องแพตช์",
+          tone: mockOptions.compat.includes("inkandiron") ? "Ok" : "Warn",
+          parts: ["mod0InkAndIron_WorldMap", "modInkAndIron_UI", "modInkAndIron_HUD"],
+          ignoredParts: ["modInkAndIron_MapInked"],
           ahead: [],
-          nextTitle: "ขั้นถัดไป",
-          nextBody: "เปิดสวิตช์ด้านบน แล้วกดติดตั้ง / อัปเดตด้านล่าง",
-          nextAction: "install",
-          activeDirectStep: 1,
-          activeManagerStep: 1,
+          nextTitle: mockOptions.compat.includes("inkandiron") ? "พร้อมใช้แล้ว" : "ขั้นถัดไป",
+          nextBody: mockOptions.compat.includes("inkandiron")
+            ? "Ink and Iron - UI HUD และแพตช์ทำงานร่วมกันได้"
+            : "กดติดตั้ง / อัปเดตเพื่อสร้างแพตช์ให้อัตโนมัติ",
+          nextAction: mockOptions.compat.includes("inkandiron") ? null : "install",
+          activeDirectStep: mockOptions.compat.includes("inkandiron") ? null : 1,
+          activeManagerStep: mockOptions.compat.includes("inkandiron") ? null : 1,
         },
       ],
       gameVersion: "5.0.17.31492",
@@ -457,19 +462,21 @@ export const mockIpc = {
     return [
       {
         key: "inkandiron",
-        label: "Ink and Iron",
-        prefix: "modInk",
-        patch: "mod0000_ThaiInkAndIron",
-        url: "https://www.nexusmods.com/witcher3/mods/10644",
-        zipName: "ThaiInkAndIron.zip",
+        label: "Ink and Iron - UI HUD",
+        prefix: "modInkAndIron",
+        patch: "mod0000_ThaiPatch_InkAndIron",
+        url: "https://www.nexusmods.com/witcher3/mods/13111",
+        zipName: "ThaiPatch_InkAndIron.zip",
         directSteps: [
-          { text: "ติดตั้ง Ink and Iron ลงในโฟลเดอร์ mods ของเกม", states: ["missing"] },
-          { text: "เปิดสวิตช์แพตช์แล้วกดติดตั้ง / อัปเดต", states: ["no_patch", "stale", "overlap"] },
-          { text: "เข้าเกมได้ทันที พร้อมใช้งาน", states: ["ok"] },
+          { text: "ติดตั้ง Ink and Iron - UI HUD ลงเกมก่อน แล้วปิดเกม", states: ["missing"] },
+          { text: "เปิดสวิตช์แพตช์ แล้วกดติดตั้ง / อัปเดต", states: ["no_patch", "overlap"] },
+          { text: "ตั้ง Priority ของ mod0000_ThaiPatch_InkAndIron ให้เลขน้อยกว่า Ink and Iron - UI HUD", states: ["priority", "disabled"] },
+          { text: "อัปเดต Ink and Iron - UI HUD หรือเปลี่ยนฟอนต์แล้ว ให้กดติดตั้ง / อัปเดตซ้ำ", states: ["stale"] },
         ],
         managerSteps: [
-          { text: "สร้างไฟล์ zip ไว้ copy เอง แล้วลากใส่ Mod Manager", states: ["no_patch"] },
-          { text: "ตั้ง Priority ของแพตช์ให้น้อยกว่า mod ต้นทาง", states: ["priority"] },
+          { text: "ใน Mod Manager ติดตั้ง Ink and Iron - UI HUD ก่อน", states: ["missing"] },
+          { text: "กดสร้างไฟล์ zip แล้วติดตั้ง ThaiPatch_InkAndIron.zip ใน Mod Manager", states: ["no_patch"] },
+          { text: "ตั้ง Priority ของ mod0000_ThaiPatch_InkAndIron ให้เลขน้อยกว่า Ink and Iron - UI HUD", states: ["priority", "disabled"] },
         ],
       },
     ];
@@ -501,8 +508,28 @@ export const mockIpc = {
       name_mode: "",
     };
   },
-  async precheckInstallConflicts(): Promise<InstallPrecheck> {
-    return { legacyMods: [], renamedMods: [], foreignMods: [], compatConflicts: {} };
+  async precheckInstallConflicts(opts?: InstallOptions): Promise<InstallPrecheck> {
+    const compatEnabled = opts?.compat ?? mockOptions.compat;
+    const autoPatchMods = compatEnabled.includes("inkandiron")
+      ? []
+      : [
+          {
+            key: "inkandiron",
+            label: "Ink and Iron - UI HUD",
+            patch: "mod0000_ThaiPatch_InkAndIron",
+            state: "no_patch",
+            parts: ["mod0InkAndIron_WorldMap", "modInkAndIron_UI", "modInkAndIron_HUD"],
+            ignoredParts: ["modInkAndIron_MapInked"],
+            hasExternalPatch: false,
+          },
+        ];
+    return {
+      legacyMods: [],
+      renamedMods: [],
+      foreignMods: [],
+      compatConflicts: {},
+      autoPatchMods,
+    };
   },
   async installMod(
     opts: InstallOptions,
@@ -513,6 +540,10 @@ export const mockIpc = {
     const ok = await streamMockProgress(onProgress);
     if (!ok) throw new Error("ยกเลิกการติดตั้งแล้ว");
     mockOptions = structuredClone(opts);
+    const mods = ["modThaiText", "modThaiFont", "modThaiStoryBook", "modThaiDoubleSub"];
+    if (opts.compat.includes("inkandiron")) {
+      mods.push("mod0000_ThaiPatch_InkAndIron");
+    }
     return {
       translated: 96934,
       total: 97098,
@@ -520,7 +551,8 @@ export const mockIpc = {
       fetched: "เมื่อสักครู่",
       custom: 2450,
       warnings: [],
-      mods: ["modThaiText", "modThaiFont", "modThaiStoryBook", "modThaiDoubleSub"],
+      notices: [],
+      mods,
       output: "",
       compat: opts.compat,
     };

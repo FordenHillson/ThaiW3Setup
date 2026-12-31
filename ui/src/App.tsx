@@ -23,9 +23,16 @@ import {
   getPendingChangeLabels,
   isHudCustomized,
 } from "./lib/optionsDiff";
-import type { InstallDecisions, InstallOptions, InstallReport, NavTab } from "./lib/types";
+import type {
+  InstallDecisions,
+  InstallOptions,
+  InstallPrecheck,
+  InstallReport,
+  NavTab,
+} from "./lib/types";
 import { AboutDialog } from "./modals/AboutDialog";
 import { ConfirmDialog } from "./modals/ConfirmDialog";
+import { InstallPrecheckDialog, type PrecheckMode } from "./modals/InstallPrecheckDialog";
 import { LogoWipDialog } from "./modals/LogoWipDialog";
 import { ReportDialog } from "./modals/ReportDialog";
 import { SurveyDialog } from "./modals/SurveyDialog";
@@ -65,6 +72,10 @@ export function App() {
     confirmLabel?: string;
     danger?: boolean;
     onConfirm: () => void;
+  } | null>(null);
+  const [precheckModal, setPrecheckModal] = useState<{
+    mode: PrecheckMode;
+    precheck: InstallPrecheck;
   } | null>(null);
 
   const dismissToast = useCallback((id: string) => {
@@ -120,7 +131,14 @@ export function App() {
   const isInstalled = Boolean(ws.status?.installed);
 
   const anyModalOpen = Boolean(
-    reportOpen || updateOpen || aboutOpen || logoWipOpen || surveyOpen || confirmState || resultModal,
+    reportOpen ||
+      updateOpen ||
+      aboutOpen ||
+      logoWipOpen ||
+      surveyOpen ||
+      confirmState ||
+      precheckModal ||
+      resultModal,
   );
 
   // Open the one-time survey popup once workspace is ready if user has neither seen nor voted
@@ -205,11 +223,15 @@ export function App() {
     void openFolder(`${base}${sep}mods`);
   };
 
-  const executeInstall = async (decisions: InstallDecisions) => {
+  const executeInstall = async (decisions: InstallDecisions, overrideOpts?: InstallOptions) => {
+    const effectiveOpts = overrideOpts ?? opts;
     const rep = await op.run("กำลังติดตั้งภาษาไทย...", (onProgress) =>
-      installMod(opts, false, decisions, onProgress),
+      installMod(effectiveOpts, false, decisions, onProgress),
     );
     if (rep) {
+      if (JSON.stringify(rep.compat) !== JSON.stringify(effectiveOpts.compat)) {
+        ws.updateOptions({ compat: rep.compat });
+      }
       setCoverageReport(rep);
       setHasSessionEdits(false);
       setResultModal({ title: "ติดตั้งเสร็จแล้ว", report: rep });
@@ -217,36 +239,33 @@ export function App() {
     }
   };
 
+  const executeExport = async (zip: boolean, exportOpts: InstallOptions) => {
+    const outDir = await pickDirectory(
+      zip ? "เลือกโฟลเดอร์สำหรับบันทึก ThaiW3_mods.zip" : "เลือกโฟลเดอร์สำหรับบันทึก ThaiW3_mods",
+    );
+    if (!outDir) return;
+    const rep = await op.run(zip ? "กำลังสร้างไฟล์ zip..." : "กำลังสร้างไฟล์...", (onProgress) =>
+      exportMod(exportOpts, outDir, zip, false, onProgress),
+    );
+    if (rep) {
+      setCoverageReport(rep);
+      setResultModal({
+        title: zip ? "สร้างไฟล์ zip เสร็จแล้ว" : "สร้างไฟล์เสร็จแล้ว",
+        report: rep,
+      });
+    }
+  };
+
   const handleInstallClick = async () => {
     const pre = await precheckInstallConflicts(opts);
-    const warnings: string[] = [];
-    if (pre.legacyMods.length) {
-      warnings.push(`• พบม็อดไทยเก่าของ w3tu (${pre.legacyMods.join(", ")}) — แนะนำให้ลบออก`);
-    }
-    if (pre.renamedMods.length) {
-      warnings.push(`• พบโฟลเดอร์ม็อดไทยที่ถูกเปลี่ยนชื่อ (${pre.renamedMods.join(", ")}) — แนะนำให้ลบออก`);
-    }
-    if (pre.foreignMods.length) {
-      warnings.push(`• พบม็อดภาษาไทยจากที่อื่น (${pre.foreignMods.join(", ")}) — จะย้ายไปไว้ใน mods_disabled`);
-    }
-    const compatKeys = Object.keys(pre.compatConflicts);
-    if (compatKeys.length) {
-      warnings.push(`• พบแพตช์อื่นสำหรับ ${compatKeys.join(", ")} อยู่แล้ว — ต้องการให้เขียนทับด้วยแพตช์ใหม่หรือไม่`);
-    }
+    const hasConflicts =
+      pre.legacyMods.length > 0 ||
+      pre.renamedMods.length > 0 ||
+      pre.foreignMods.length > 0 ||
+      Object.keys(pre.compatConflicts).length > 0;
 
-    if (warnings.length > 0) {
-      setConfirmState({
-        title: "ตรวจพบม็อดที่อาจขัดแย้งก่อนติดตั้ง",
-        confirmLabel: "จัดการและติดตั้งต่อ",
-        message: `${warnings.join("\n")}\n\nต้องการให้โปรแกรมจัดการม็อดเหล่านี้อัตโนมัติแล้วดำเนินการติดตั้งต่อหรือไม่?`,
-        onConfirm: () =>
-          void executeInstall({
-            removeLegacy: true,
-            removeRenamed: true,
-            disableForeign: true,
-            compatOverwriteKeys: compatKeys,
-          }),
-      });
+    if (pre.autoPatchMods.length > 0 || hasConflicts) {
+      setPrecheckModal({ mode: "install", precheck: pre });
       return;
     }
 
@@ -258,20 +277,59 @@ export function App() {
   };
 
   const handleExport = async (zip: boolean) => {
-    const outDir = await pickDirectory(
-      zip ? "เลือกโฟลเดอร์สำหรับบันทึก ThaiW3_mods.zip" : "เลือกโฟลเดอร์สำหรับบันทึก ThaiW3_mods",
-    );
-    if (!outDir) return;
-    const rep = await op.run(zip ? "กำลังสร้างไฟล์ zip..." : "กำลังสร้างไฟล์...", (onProgress) =>
-      exportMod(opts, outDir, zip, false, onProgress),
-    );
-    if (rep) {
-      setCoverageReport(rep);
-      setResultModal({
-        title: zip ? "สร้างไฟล์ zip เสร็จแล้ว" : "สร้างไฟล์เสร็จแล้ว",
-        report: rep,
-      });
+    const pre = await precheckInstallConflicts(opts);
+    if (pre.autoPatchMods.length > 0) {
+      setPrecheckModal({ mode: zip ? "export-zip" : "export-folder", precheck: pre });
+      return;
     }
+    await executeExport(zip, opts);
+  };
+
+  const handlePrecheckConfirmWithPatch = () => {
+    if (!precheckModal) return;
+    const { mode, precheck } = precheckModal;
+    const autoKeys = precheck.autoPatchMods.map((m) => m.key);
+    const nextCompat = Array.from(new Set([...opts.compat, ...autoKeys]));
+    const nextOpts: InstallOptions = { ...opts, compat: nextCompat };
+
+    if (mode === "install") {
+      if (autoKeys.length > 0) {
+        ws.updateOptions({ compat: nextCompat });
+      }
+      const compatOverwriteKeys = Array.from(
+        new Set([
+          ...Object.keys(precheck.compatConflicts),
+          ...precheck.autoPatchMods.filter((m) => m.hasExternalPatch).map((m) => m.key),
+        ]),
+      );
+      void executeInstall(
+        {
+          removeLegacy: true,
+          removeRenamed: true,
+          disableForeign: true,
+          compatOverwriteKeys,
+        },
+        nextOpts,
+      );
+      return;
+    }
+
+    void executeExport(mode === "export-zip", nextOpts);
+  };
+
+  const handlePrecheckSkipPatch = () => {
+    if (!precheckModal) return;
+    const { mode, precheck } = precheckModal;
+    if (mode === "install") {
+      void executeInstall({
+        removeLegacy: true,
+        removeRenamed: true,
+        disableForeign: true,
+        compatOverwriteKeys: Object.keys(precheck.compatConflicts),
+      });
+      return;
+    }
+    void executeExport(mode === "export-zip", opts);
   };
 
   const handleUninstallClick = () => {
@@ -542,6 +600,17 @@ export function App() {
         />
       )}
 
+      {precheckModal && (
+        <InstallPrecheckDialog
+          open={true}
+          mode={precheckModal.mode}
+          precheck={precheckModal.precheck}
+          onConfirmWithPatch={handlePrecheckConfirmWithPatch}
+          onSkipPatch={handlePrecheckSkipPatch}
+          onClose={() => setPrecheckModal(null)}
+        />
+      )}
+
       {resultModal && (
         <Dialog
           open={true}
@@ -598,6 +667,36 @@ export function App() {
                 <p className="m-0">โฟลเดอร์ม็อด: {resultModal.report.mods.join(", ")}</p>
               )}
             </div>
+
+            {resultModal.report.compat.length > 0 && (
+              <div className="flex items-center gap-2 rounded-[var(--radius-control)] border border-[var(--status-ok)]/30 bg-[var(--status-ok)]/10 px-3.5 py-2.5 text-xs text-[var(--ink-primary)]">
+                <CheckCircle2
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 text-[var(--status-ok)]"
+                  strokeWidth={1.75}
+                />
+                <span>
+                  สร้างแพตช์ใช้ร่วม (
+                  {resultModal.report.compat
+                    .map(
+                      (k) =>
+                        ws.compatMods.find((m) => m.key === k)?.label.replace(" - UI HUD", "") ?? k,
+                    )
+                    .join(", ")}
+                  ) เรียบร้อยแล้ว
+                </span>
+              </div>
+            )}
+
+            {resultModal.report.notices && resultModal.report.notices.length > 0 && (
+              <div className="space-y-1 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3.5 py-2.5 text-xs text-[var(--ink-secondary)]">
+                {resultModal.report.notices.map((n, i) => (
+                  <p key={i} className="m-0">
+                    {n}
+                  </p>
+                ))}
+              </div>
+            )}
 
             {resultModal.report.warnings.length > 0 && (
               <Banner tone="warn" title="ข้อควรทราบ">

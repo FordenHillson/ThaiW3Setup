@@ -766,11 +766,11 @@ pub fn diagnose_quick_fixes(game_path: &str, current_slot: Option<&str>) -> Vec<
                 });
             }
 
-            if st.compat.iter().any(|c| c.state != OK) {
+            if st.compat.iter().any(|c| c.state != OK && c.state != crate::compat::NO_PATCH_NEEDED) {
                 hints.push(QuickFixHint {
                     code: "compat_patch".to_string(),
-                    title: "พบม็อดปรับหน้าตาเกมที่ยังไม่ได้ติดตั้งแพตช์ใช้ร่วม (หรือแพตช์เก่ากว่าตัวม็อด)".to_string(),
-                    body: "ลองไปที่แท็บ \"แพตช์ใช้ร่วม\" ในหน้าหลัก เปิดสวิตช์ของม็อดที่ใช้อยู่ แล้วกด \"ติดตั้ง / อัปเดต\" ใหม่".to_string(),
+                    title: "พบม็อดปรับหน้าตาเกมที่ยังไม่ได้แพตช์ (หรือแพตช์ล้าสมัย)".to_string(),
+                    body: "กลับไปกดปุ่ม \"ติดตั้ง / อัปเดต\" ที่หน้าหลัก โปรแกรมจะแจ้งและสร้างแพตช์ใช้ร่วมให้โดยอัตโนมัติ (หรือตรวจลำดับ Priority ใน Mod Manager หากตั้งค่าเอง)".to_string(),
                 });
             }
         }

@@ -19,7 +19,7 @@ use crate::bundle::BundleError;
 use crate::compat::{
     compat_mods, get_compat_mod, installed_patches, open_sources, patch_files, patch_info,
     patch_mod_names, patch_readme, patch_status, patched_paths, write_patch_info, CompatError,
-    PatchStatus, MISSING,
+    PatchStatus, MISSING, NO_PATCH, OVERLAP, STALE,
 };
 use crate::custom::merged_overrides;
 use crate::game_credits::credits_files;
@@ -115,9 +115,23 @@ pub struct InstallReport {
     pub fetched: String,
     pub custom: usize,
     pub warnings: Vec<String>,
+    #[serde(default)]
+    pub notices: Vec<String>,
     pub mods: Vec<String>,
     pub output: String,
     pub compat: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutoPatchCandidate {
+    pub key: String,
+    pub label: String,
+    pub patch: String,
+    pub state: String,
+    pub parts: Vec<String>,
+    pub ignored_parts: Vec<String>,
+    pub has_external_patch: bool,
 }
 
 impl InstallReport {
@@ -571,6 +585,45 @@ pub fn installed_patches_for_precheck(
     out
 }
 
+/// Detect installed UI mods (like Ink and Iron) that have patchable parts and need a compat patch
+/// even though the user hasn't enabled them in `opts.compat` yet.
+pub fn auto_patch_candidates(game: &GameInfo, opts: &InstallOptions) -> Vec<AutoPatchCandidate> {
+    if !game.supported() {
+        return Vec::new();
+    }
+    let settings = mods_settings::read(Some(&game.path));
+    let mix = opts.effective_font_mix();
+    let main = [MOD_FONT, MOD_LOGO];
+    let ours: HashSet<String> = our_folders(game).into_iter().collect();
+    let enabled: HashSet<&str> = opts.compat.iter().map(String::as_str).collect();
+
+    let mut out = Vec::new();
+    for mod_def in compat_mods() {
+        if enabled.contains(mod_def.key) {
+            continue;
+        }
+        let st = patch_status(&game.mods_dir(), &mod_def, &settings, Some(&mix), &main);
+        if st.parts.is_empty() {
+            continue;
+        }
+        if matches!(st.state, NO_PATCH | STALE | OVERLAP) {
+            let has_external_patch = installed_patches(&game.mods_dir(), &mod_def)
+                .keys()
+                .any(|p| !ours.contains(p));
+            out.push(AutoPatchCandidate {
+                key: mod_def.key.to_string(),
+                label: mod_def.label.to_string(),
+                patch: mod_def.patch.to_string(),
+                state: st.state.to_string(),
+                parts: st.parts,
+                ignored_parts: st.ignored_parts,
+                has_external_patch,
+            });
+        }
+    }
+    out
+}
+
 pub fn status(game: &GameInfo) -> Status {
     let legacy: Vec<String> = legacy_mods(game)
         .into_iter()
@@ -745,6 +798,7 @@ fn confirm_compat<F>(
     game: &GameInfo,
     opts: &InstallOptions,
     confirm: &mut F,
+    report: &mut InstallReport,
 ) -> Result<Vec<String>, InstallerError>
 where
     F: FnMut(&str) -> bool,
@@ -757,10 +811,25 @@ where
             continue;
         };
         if !compat_source_ready(game, key, opts, &settings) {
-            return Err(InstallerError::Message(format!(
-                "เปิดแพตช์ {} ไว้ แต่ยังไม่พบ {} ในโฟลเดอร์ mods และยังไม่ได้เลือกไฟล์ต้นทาง\nให้ติดตั้ง {} หรือเลือกไฟล์ zip ก่อน",
-                mod_def.label, mod_def.label, mod_def.label
-            )));
+            let has_explicit_source = opts
+                .compat_sources
+                .get(key)
+                .is_some_and(|s| !s.trim().is_empty());
+            if has_explicit_source {
+                return Err(InstallerError::Message(format!(
+                    "ไม่พบไฟล์ต้นทางที่เลือกไว้สำหรับ {} กรุณาเลือกไฟล์ zip หรือโฟลเดอร์ใหม่",
+                    mod_def.label
+                )));
+            }
+            // Source mod was removed (or only non-patchable art/map packs remain): skip cleanly.
+            // If we previously installed the patch, remove_our_mods() will delete the stale folder.
+            if ours.contains(mod_def.patch) && game.mods_dir().join(mod_def.patch).exists() {
+                report.notices.push(format!(
+                    "ลบแพตช์ค้างของ {} ออกให้แล้ว (ไม่พบตัวม็อดในเกม)",
+                    mod_def.label
+                ));
+            }
+            continue;
         }
         let others: Vec<String> = installed_patches(&game.mods_dir(), &mod_def)
             .into_keys()
@@ -783,18 +852,27 @@ where
 
 fn require_compat_sources(game: &GameInfo, opts: &InstallOptions) -> Result<Vec<String>, InstallerError> {
     let settings = mods_settings::read(Some(&game.path));
+    let mut keys = Vec::new();
     for key in &opts.compat {
         let Some(mod_def) = get_compat_mod(key) else {
             continue;
         };
         if !compat_source_ready(game, key, opts, &settings) {
-            return Err(InstallerError::Message(format!(
-                "เปิดแพตช์ {} ไว้ แต่ยังไม่พบ {} ในโฟลเดอร์ mods และยังไม่ได้เลือกไฟล์ต้นทาง\nให้ติดตั้ง {} หรือเลือกไฟล์ zip ก่อน",
-                mod_def.label, mod_def.label, mod_def.label
-            )));
+            let has_explicit_source = opts
+                .compat_sources
+                .get(key)
+                .is_some_and(|s| !s.trim().is_empty());
+            if has_explicit_source {
+                return Err(InstallerError::Message(format!(
+                    "ไม่พบไฟล์ต้นทางที่เลือกไว้สำหรับ {} กรุณาเลือกไฟล์ zip หรือโฟลเดอร์ใหม่",
+                    mod_def.label
+                )));
+            }
+            continue;
         }
+        keys.push(key.clone());
     }
-    Ok(opts.compat.clone())
+    Ok(keys)
 }
 
 fn build_patches(
@@ -819,11 +897,19 @@ fn build_patches(
         let mix = opts.effective_font_mix();
         let sources = open_sources(mod_def.clone(), Some(&game.mods_dir()), extra, &settings)?;
         let (files, warnings) = patch_files(&sources, &mix, install_logo, &part)?;
+        report.warnings.extend(warnings);
+        if files.is_empty() {
+            tracing::info!(
+                key = mod_def.key,
+                "no files needed patching in detected split packs; skipping patch output"
+            );
+            report.compat.retain(|k| k != key);
+            continue;
+        }
         let info = patch_info(&sources, &mix, install_logo)?;
         write_mod_content(&staging.join(mod_def.patch).join("content"), &files)?;
         write_patch_info(&staging.join(mod_def.patch), &info)?;
         report.mods.push(mod_def.patch.to_string());
-        report.warnings.extend(warnings);
         if mods_settings::disabled(mod_def.patch, &settings) {
             report.warnings.push(format!(
                 "{} ถูกปิดอยู่ใน Mod Manager / mods.settings ให้เปิดก่อนเข้าเกม",
@@ -834,10 +920,9 @@ fn build_patches(
         let ahead = mods_settings::loses_to(mod_def.patch, &source_names, &settings);
         if !ahead.is_empty() {
             report.warnings.push(format!(
-                "ใน mods.settings {} โหลดก่อน {} ให้ตั้ง Priority ของ {} ใน Mod Manager ให้เลขน้อยกว่า (เช่น 0)",
-                ahead.join(", "),
+                "ตั้ง Priority ของ {} ใน Mod Manager ให้เลขน้อยกว่า {} (เช่น 0)",
                 mod_def.patch,
-                mod_def.patch
+                ahead.join(", ")
             ));
         }
     }
@@ -1173,7 +1258,7 @@ where
         }
     }
 
-    let confirmed_compat = confirm_compat(&game, opts, &mut confirm)?;
+    let confirmed_compat = confirm_compat(&game, opts, &mut confirm, &mut report)?;
     let mut effective_opts = opts.clone();
     effective_opts.compat = confirmed_compat.clone();
     report.compat = confirmed_compat;
@@ -1480,6 +1565,12 @@ pub fn export_patch_zip(
     let mix = opts.effective_font_mix();
     let p_patch = scaled(progress, 0.0, 0.85);
     let (files, warnings) = patch_files(&sources, &mix, install_logo, &p_patch)?;
+    if files.is_empty() {
+        return Err(InstallerError::Message(format!(
+            "ไม่มีไฟล์ของ {} ที่ต้องทำแพตช์ (ชุดนี้ใช้งานร่วมกับภาษาไทยได้ทันที)",
+            mod_def.label
+        )));
+    }
     report.warnings = warnings;
     let info = patch_info(&sources, &mix, install_logo)?;
 
@@ -1725,5 +1816,79 @@ mod tests {
         fs::write(xbox_game.path.join("content/metadata.store"), b"v2-meta-longer").unwrap();
         assert!(status(&xbox_game).game_updated);
         let _ = fs::remove_dir_all(&xbox_game.path);
+    }
+
+    #[test]
+    fn auto_patch_candidates_detects_unpatched_and_ignores_art_only_or_enabled() {
+        let game = temp_game("autopatch", false);
+        let mods = game.mods_dir();
+        let write_mod_bundle = |folder: &str, entry_path: &str| {
+            let content = mods.join(folder).join("content");
+            fs::create_dir_all(&content).unwrap();
+            crate::bundle::write_bundle(
+                &content.join("blob0.bundle"),
+                &[crate::bundle::BundleFile {
+                    path: entry_path.to_string(),
+                    data: b"payload".to_vec(),
+                }],
+            )
+            .unwrap();
+        };
+
+        // Art-only pack -> no auto-patch candidate
+        write_mod_bundle("modInkAndIron_MapInked", "gameplay\\gui_new\\minimaps\\tile.xbm");
+        let mut opts = InstallOptions::default();
+        opts.game_path = game.path.to_string_lossy().into_owned();
+        assert!(auto_patch_candidates(&game, &opts).is_empty());
+
+        // Add SWF pack -> detected as candidate
+        write_mod_bundle("mod0InkAndIron_WorldMap", "gameplay\\gui_new\\swf\\worldmap\\panel_worldmap.redswf");
+        let cands = auto_patch_candidates(&game, &opts);
+        assert_eq!(cands.len(), 1);
+        assert_eq!(cands[0].key, "inkandiron");
+        assert_eq!(cands[0].parts, vec!["mod0InkAndIron_WorldMap"]);
+        assert_eq!(cands[0].ignored_parts, vec!["modInkAndIron_MapInked"]);
+
+        // Already enabled in opts.compat -> no popup candidate
+        opts.compat = vec!["inkandiron".to_string()];
+        assert!(auto_patch_candidates(&game, &opts).is_empty());
+
+        let _ = fs::remove_dir_all(&game.path);
+    }
+
+    #[test]
+    fn confirm_compat_auto_skips_and_records_orphan_notice_when_mod_removed() {
+        let game = temp_game("orphan_compat", false);
+        let mods = game.mods_dir();
+        let patch_name = "mod0000_ThaiPatch_InkAndIron";
+
+        // Simulate prior install manifest that owned mod0000_ThaiPatch_InkAndIron
+        fs::create_dir_all(mods.join(MOD_TEXT)).unwrap();
+        fs::create_dir_all(mods.join(patch_name)).unwrap();
+        let manifest = serde_json::json!({
+            "version": "0.7.3",
+            "installed_at": "2026-12-31 07:00",
+            "mods": [MOD_TEXT, patch_name],
+            "files": {}
+        });
+        fs::write(
+            mods.join(MOD_TEXT).join(MANIFEST),
+            serde_json::to_string(&manifest).unwrap(),
+        )
+        .unwrap();
+
+        let mut opts = InstallOptions::default();
+        opts.game_path = game.path.to_string_lossy().into_owned();
+        opts.compat = vec!["inkandiron".to_string()];
+
+        let mut report = InstallReport::default();
+        let mut confirm = |_msg: &str| true;
+        let confirmed = confirm_compat(&game, &opts, &mut confirm, &mut report)
+            .expect("missing Ink and Iron without explicit zip should not fail");
+        assert!(confirmed.is_empty());
+        assert_eq!(report.notices.len(), 1);
+        assert!(report.notices[0].contains("ลบแพตช์ค้าง"));
+
+        let _ = fs::remove_dir_all(&game.path);
     }
 }

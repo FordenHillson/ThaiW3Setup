@@ -154,7 +154,7 @@ pub fn read(game_path: Option<&Path>) -> HashMap<String, ModSetting> {
     HashMap::new()
 }
 
-fn rank(name: &str, setting: ModSetting) -> (bool, i32, String) {
+pub fn rank(name: &str, setting: ModSetting) -> (bool, i32, String) {
     (
         setting.priority.is_none(),
         setting.priority.unwrap_or(0),

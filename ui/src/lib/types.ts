@@ -111,6 +111,7 @@ export interface PatchStatusDto {
   message: string;
   tone: "Ok" | "Warn" | "Bad" | "";
   parts: string[];
+  ignoredParts: string[];
   ahead: string[];
   nextTitle: string;
   nextBody: string;
@@ -141,6 +142,7 @@ export interface InstallReport {
   fetched: string;
   custom: number;
   warnings: string[];
+  notices?: string[];
   mods: string[];
   output: string;
   compat: string[];
@@ -327,11 +329,22 @@ export interface UpdateCheckInfo {
   release: ReleaseInfo | null;
 }
 
+export interface AutoPatchCandidate {
+  key: string;
+  label: string;
+  patch: string;
+  state: string;
+  parts: string[];
+  ignoredParts: string[];
+  hasExternalPatch: boolean;
+}
+
 export interface InstallPrecheck {
   legacyMods: string[];
   renamedMods: string[];
   foreignMods: string[];
   compatConflicts: Record<string, string[]>;
+  autoPatchMods: AutoPatchCandidate[];
 }
 
 export interface InstallDecisions {
