@@ -18,17 +18,17 @@ import {
   precheckInstallConflicts,
   uninstallMod,
 } from "./lib/ipc";
-import {
-  DEFAULT_SUBTITLE_STYLE_OPTIONS,
-  getPendingChangeLabels,
-  isHudCustomized,
-} from "./lib/optionsDiff";
+import { getPendingChangeLabels, isHudCustomized } from "./lib/optionsDiff";
 import type {
+  AppMode,
   InstallDecisions,
   InstallOptions,
   InstallPrecheck,
   InstallReport,
   NavTab,
+  SubtitleSubTab,
+  ToolsSubTab,
+  TranslationSubTab,
 } from "./lib/types";
 import { AboutDialog } from "./modals/AboutDialog";
 import { ConfirmDialog } from "./modals/ConfirmDialog";
@@ -37,14 +37,13 @@ import { LogoWipDialog } from "./modals/LogoWipDialog";
 import { ReportDialog } from "./modals/ReportDialog";
 import { SurveyDialog } from "./modals/SurveyDialog";
 import { UpdateDialog } from "./modals/UpdateDialog";
-import { CompatPatchesScreen } from "./screens/CompatPatchesScreen";
-import { CustomSheetsScreen } from "./screens/CustomSheetsScreen";
+import { EasySetupWizard } from "./screens/EasySetupWizard";
 import { HudLayoutScreen } from "./screens/HudLayoutScreen";
-import { InGamePreviewScreen } from "./screens/InGamePreviewScreen";
 import { InstallScreen } from "./screens/InstallScreen";
-import { ProfilesScreen } from "./screens/ProfilesScreen";
-import { SearchScreen } from "./screens/SearchScreen";
-import { SubtitleScreen } from "./screens/SubtitleScreen";
+import { LandingScreen } from "./screens/LandingScreen";
+import { SubtitleStudioScreen } from "./screens/SubtitleStudioScreen";
+import { ToolsScreen } from "./screens/ToolsScreen";
+import { TranslationCompatScreen } from "./screens/TranslationCompatScreen";
 
 export function App() {
   const appInfo = useAppInfo();
@@ -53,8 +52,12 @@ export function App() {
   const upd = useUpdateCheck();
   const survey = useSurvey();
 
+  const [appMode, setAppMode] = useState<AppMode>("landing");
   const [activeTab, setActiveTab] = useState<NavTab>("install");
-  const [dismissedUpdate, setDismissedUpdate] = useState(false);
+  const [subtitleSubTab, setSubtitleSubTab] = useState<SubtitleSubTab>("style");
+  const [translationSubTab, setTranslationSubTab] = useState<TranslationSubTab>("names");
+  const [toolsSubTab, setToolsSubTab] = useState<ToolsSubTab>("search");
+
   const [hasSessionEdits, setHasSessionEdits] = useState(false);
   const [coverageReport, setCoverageReport] = useState<InstallReport | null>(null);
   const [resultModal, setResultModal] = useState<{ title: string; report: InstallReport } | null>(null);
@@ -63,6 +66,7 @@ export function App() {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [logoWipOpen, setLogoWipOpen] = useState(false);
   const [surveyOpen, setSurveyOpen] = useState(false);
+  const autoOpenedUpdateRef = useRef(false);
   const autoOpenedSurveyRef = useRef(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastTimersRef = useRef<Record<string, number>>({});
@@ -141,18 +145,31 @@ export function App() {
       resultModal,
   );
 
-  // Open the one-time survey popup once workspace is ready if user has neither seen nor voted
+  // Auto-open UpdateDialog (read-only patch notes, never auto-downloads) once per session when a new version is found
+  const hasPendingAutoUpdate = Boolean(
+    upd.info?.updateAvailable && upd.info.release && !autoOpenedUpdateRef.current,
+  );
+
+  useEffect(() => {
+    if (ws.ready && hasPendingAutoUpdate && !anyModalOpen) {
+      autoOpenedUpdateRef.current = true;
+      setUpdateOpen(true);
+    }
+  }, [ws.ready, hasPendingAutoUpdate, anyModalOpen]);
+
+  // Open the one-time survey popup once workspace is ready (after any update dialog) if user has neither seen nor voted
   useEffect(() => {
     if (
       ws.ready &&
       survey.state?.shouldAutoPopup &&
       !anyModalOpen &&
+      !hasPendingAutoUpdate &&
       !autoOpenedSurveyRef.current
     ) {
       autoOpenedSurveyRef.current = true;
       setSurveyOpen(true);
     }
-  }, [ws.ready, survey.state?.shouldAutoPopup, anyModalOpen]);
+  }, [ws.ready, survey.state?.shouldAutoPopup, anyModalOpen, hasPendingAutoUpdate]);
 
   const handleOpenUpdateDialog = useCallback(() => {
     setUpdateOpen(true);
@@ -172,7 +189,9 @@ export function App() {
   const opts = ws.options;
   const pendingChanges = getPendingChangeLabels(opts, ws.status?.options ?? null);
   const hudCustomized = isHudCustomized(opts);
-  const canDiscardChanges = Boolean(ws.status?.installed && ws.status.options && pendingChanges.length > 0);
+  const canDiscardChanges = Boolean(
+    ws.status?.installed && ws.status.options && pendingChanges.length > 0,
+  );
 
   const handleCloseSurvey = () => {
     setSurveyOpen(false);
@@ -186,9 +205,15 @@ export function App() {
     setSurveyOpen(true);
     void survey.refresh();
   };
+
+  const showSurveyDot = Boolean(
+    survey.state?.configured && survey.state.isOpen && !survey.state.myChoice,
+  );
+
   const footerVisible =
     op.busy ||
-    (activeTab !== "install" &&
+    (appMode === "advance" &&
+      activeTab !== "install" &&
       Boolean(ws.currentGame?.supported) &&
       (pendingChanges.length > 0 || (!isInstalled && hasSessionEdits)));
 
@@ -388,159 +413,235 @@ export function App() {
     }
   };
 
+  const isFullHeightAdvance = activeTab === "tools" && toolsSubTab === "search";
+
   return (
     <>
-      <AppShell
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-        appInfo={appInfo}
-        games={ws.games}
-        gamePath={opts.game_path}
-        currentGame={ws.currentGame}
-        installed={isInstalled}
-        hudCustomized={hudCustomized}
-        pendingChanges={pendingChanges}
-        hasSessionEdits={hasSessionEdits}
-        compatStatuses={ws.compatStatuses}
-        updateInfo={upd.info}
-        dismissedUpdate={dismissedUpdate}
-        busy={op.busy}
-        progress={op.progress}
-        statusMessage={op.message}
-        onSelectGamePath={(p) => void ws.selectGamePath(p)}
-        onBrowseGame={() => void handleBrowseGame()}
-        onOpenModsFolder={handleOpenMods}
-        onDismissUpdate={() => setDismissedUpdate(true)}
-        onOpenUpdateDialog={handleOpenUpdateDialog}
-        onInstall={() => void handleInstallClick()}
-        canDiscardChanges={canDiscardChanges}
-        onDiscardChanges={handleDiscardChanges}
-        onCancel={() => void op.cancel()}
-        onOpenReport={() => setReportOpen(true)}
-        onOpenAbout={() => setAboutOpen(true)}
-        showSurveyDot={Boolean(
-          survey.state?.configured && survey.state.isOpen && !survey.state.myChoice,
-        )}
-        onOpenSurvey={handleOpenSurvey}
-      >
-        {op.lastError && (
-          <div className="mx-auto mb-4 shrink-0 max-w-5xl">
-            <Banner
-              tone="bad"
-              title="เกิดข้อผิดพลาดในการดำเนินการ"
-              action={
-                <div className="flex items-center gap-2">
-                  <Button size="sm" variant="secondary" onClick={() => setReportOpen(true)}>
-                    ส่งรายงาน
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={op.clearError}>
-                    ปิด
-                  </Button>
-                </div>
-              }
-            >
-              {op.lastError}
-            </Banner>
-          </div>
-        )}
+      {appMode === "landing" && (
+        <LandingScreen
+          appInfo={appInfo}
+          games={ws.games}
+          gamePath={opts.game_path}
+          currentGame={ws.currentGame}
+          status={ws.status}
+          fontsMeta={ws.fontsMeta}
+          previewAssets={ws.previewAssets}
+          updateInfo={upd.info}
+          showSurveyDot={showSurveyDot}
+          busy={op.busy}
+          progress={op.progress}
+          statusMessage={op.message}
+          lastError={op.lastError}
+          onStartEasy={() => setAppMode("easy")}
+          onEnterAdvance={() => {
+            setActiveTab("install");
+            setAppMode("advance");
+          }}
+          onQuickUpdate={() => void handleInstallClick()}
+          onQuickExportZip={() => void handleExport(true)}
+          onSelectGamePath={(p) => void ws.selectGamePath(p)}
+          onBrowseGame={() => void handleBrowseGame()}
+          onOpenModsFolder={handleOpenMods}
+          onOpenUpdateDialog={handleOpenUpdateDialog}
+          onOpenSurvey={handleOpenSurvey}
+          onOpenReport={() => setReportOpen(true)}
+          onOpenAbout={() => setAboutOpen(true)}
+          onCancel={() => void op.cancel()}
+          onClearError={op.clearError}
+        />
+      )}
 
-        <div
-          key={activeTab}
-          className={
-            activeTab === "search"
-              ? "tw-screen-enter flex min-h-0 flex-1 flex-col"
-              : "tw-screen-enter"
-          }
+      {appMode === "easy" && (
+        <EasySetupWizard
+          appInfo={appInfo}
+          options={opts}
+          games={ws.games}
+          currentGame={ws.currentGame}
+          status={ws.status}
+          fontsMeta={ws.fontsMeta}
+          fontAtlas={ws.fontAtlas}
+          fontFamilies={ws.fontFamilies}
+          previewAssets={ws.previewAssets}
+          compatMods={ws.compatMods}
+          compatStatuses={ws.compatStatuses}
+          updateInfo={upd.info}
+          showSurveyDot={showSurveyDot}
+          busy={op.busy}
+          progress={op.progress}
+          statusMessage={op.message}
+          lastError={op.lastError}
+          ensureFontFamily={ws.ensureFontFamily}
+          onUpdateOptions={handleUpdateOptions}
+          onSelectGamePath={(p) => void ws.selectGamePath(p)}
+          onBrowseGame={() => void handleBrowseGame()}
+          onOpenModsFolder={handleOpenMods}
+          onInstall={() => void handleInstallClick()}
+          onExportFolder={() => void handleExport(false)}
+          onExportZip={() => void handleExport(true)}
+          onUninstall={handleUninstallClick}
+          onCheckCoverage={() => void handleCheckCoverage()}
+          onGoLanding={() => setAppMode("landing")}
+          onEnterAdvance={() => {
+            setActiveTab("install");
+            setAppMode("advance");
+          }}
+          onOpenUpdateDialog={handleOpenUpdateDialog}
+          onOpenSurvey={handleOpenSurvey}
+          onOpenReport={() => setReportOpen(true)}
+          onOpenAbout={() => setAboutOpen(true)}
+          onCancel={() => void op.cancel()}
+          onClearError={op.clearError}
+        />
+      )}
+
+      {appMode === "advance" && (
+        <AppShell
+          activeTab={activeTab}
+          isFullHeightContent={isFullHeightAdvance}
+          onSelectTab={setActiveTab}
+          onBackToLanding={() => setAppMode("landing")}
+          appInfo={appInfo}
+          games={ws.games}
+          gamePath={opts.game_path}
+          currentGame={ws.currentGame}
+          installed={isInstalled}
+          hudCustomized={hudCustomized}
+          pendingChanges={pendingChanges}
+          hasSessionEdits={hasSessionEdits}
+          compatStatuses={ws.compatStatuses}
+          updateInfo={upd.info}
+          busy={op.busy}
+          progress={op.progress}
+          statusMessage={op.message}
+          onSelectGamePath={(p) => void ws.selectGamePath(p)}
+          onBrowseGame={() => void handleBrowseGame()}
+          onOpenModsFolder={handleOpenMods}
+          onOpenUpdateDialog={handleOpenUpdateDialog}
+          onInstall={() => void handleInstallClick()}
+          canDiscardChanges={canDiscardChanges}
+          onDiscardChanges={handleDiscardChanges}
+          onCancel={() => void op.cancel()}
+          onOpenReport={() => setReportOpen(true)}
+          onOpenAbout={() => setAboutOpen(true)}
+          showSurveyDot={showSurveyDot}
+          onOpenSurvey={handleOpenSurvey}
         >
-          {activeTab === "install" && (
-            <InstallScreen
-              options={opts}
-              currentGame={ws.currentGame}
-              games={ws.games}
-              status={ws.status}
-              coverageReport={coverageReport}
-              fontsMeta={ws.fontsMeta}
-              fontAtlas={ws.fontAtlas}
-              compatStatuses={ws.compatStatuses}
-              pendingChanges={pendingChanges}
-              busy={op.busy}
-              onUpdateOptions={handleUpdateOptions}
-              onSelectGamePath={(p) => void ws.selectGamePath(p)}
-              onBrowseGame={() => void handleBrowseGame()}
-              onOpenModsFolder={handleOpenMods}
-              onInstall={() => void handleInstallClick()}
-              onExportFolder={() => void handleExport(false)}
-              onExportZip={() => void handleExport(true)}
-              onUninstall={handleUninstallClick}
-              onCheckCoverage={() => void handleCheckCoverage()}
-              onNavigateTab={setActiveTab}
-              onOpenLogoWip={() => setLogoWipOpen(true)}
-              onRequestResetAll={handleRequestResetAll}
-            />
+          {op.lastError && (
+            <div className="mx-auto mb-4 max-w-5xl shrink-0">
+              <Banner
+                tone="bad"
+                title="เกิดข้อผิดพลาดในการดำเนินการ"
+                action={
+                  <div className="flex items-center gap-2">
+                    <Button size="sm" variant="secondary" onClick={() => setReportOpen(true)}>
+                      ส่งรายงาน
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={op.clearError}>
+                      ปิด
+                    </Button>
+                  </div>
+                }
+              >
+                {op.lastError}
+              </Banner>
+            </div>
           )}
-          {activeTab === "subtitle" && (
-            <SubtitleScreen
-              options={opts}
-              fontsMeta={ws.fontsMeta}
-              fontAtlas={ws.fontAtlas}
-              busy={op.busy}
-              onUpdateOptions={handleUpdateOptions}
-              onResetStyle={() => handleUpdateOptions(DEFAULT_SUBTITLE_STYLE_OPTIONS)}
-              onOpenPreview={() => setActiveTab("preview")}
-            />
-          )}
-          {activeTab === "preview" && (
-            <InGamePreviewScreen
-              options={opts}
-              fontsMeta={ws.fontsMeta}
-              fontFamilies={ws.fontFamilies}
-              previewAssets={ws.previewAssets}
-              busy={op.busy}
-              ensureFontFamily={ws.ensureFontFamily}
-              onUpdateOptions={handleUpdateOptions}
-              onNavigateTab={setActiveTab}
-              onNotify={pushToast}
-            />
-          )}
-          {activeTab === "hud" && (
-            <HudLayoutScreen
-              options={opts}
-              fontsMeta={ws.fontsMeta}
-              fontAtlas={ws.fontAtlas}
-              onUpdateOptions={handleUpdateOptions}
-            />
-          )}
-          {activeTab === "custom" && (
-            <CustomSheetsScreen
-              options={opts}
-              onUpdateOptions={handleUpdateOptions}
-              onNotify={pushToast}
-              onRequestConfirm={setConfirmState}
-            />
-          )}
-          {activeTab === "compat" && (
-            <CompatPatchesScreen
-              options={opts}
-              compatMods={ws.compatMods}
-              compatStatuses={ws.compatStatuses}
-              busy={op.busy}
-              onUpdateOptions={handleUpdateOptions}
-              onExportCompatZip={(key, outDir, src) => void handleExportCompat(key, outDir, src)}
-            />
-          )}
-          {activeTab === "search" && (
-            <SearchScreen options={opts} gameSupported={Boolean(ws.currentGame?.supported)} />
-          )}
-          {activeTab === "profiles" && (
-            <ProfilesScreen
-              options={opts}
-              onApplyProfile={handleApplyProfile}
-              onNotify={pushToast}
-              onRequestConfirm={setConfirmState}
-            />
-          )}
-        </div>
-      </AppShell>
+
+          <div
+            key={activeTab}
+            className={
+              isFullHeightAdvance
+                ? "tw-screen-enter flex min-h-0 flex-1 flex-col"
+                : "tw-screen-enter"
+            }
+          >
+            {activeTab === "install" && (
+              <InstallScreen
+                options={opts}
+                currentGame={ws.currentGame}
+                games={ws.games}
+                status={ws.status}
+                coverageReport={coverageReport}
+                fontsMeta={ws.fontsMeta}
+                fontAtlas={ws.fontAtlas}
+                compatStatuses={ws.compatStatuses}
+                pendingChanges={pendingChanges}
+                busy={op.busy}
+                onUpdateOptions={handleUpdateOptions}
+                onSelectGamePath={(p) => void ws.selectGamePath(p)}
+                onBrowseGame={() => void handleBrowseGame()}
+                onOpenModsFolder={handleOpenMods}
+                onInstall={() => void handleInstallClick()}
+                onExportFolder={() => void handleExport(false)}
+                onExportZip={() => void handleExport(true)}
+                onUninstall={handleUninstallClick}
+                onCheckCoverage={() => void handleCheckCoverage()}
+                onNavigateTab={setActiveTab}
+                onOpenCompatDetails={() => {
+                  setTranslationSubTab("compat");
+                  setActiveTab("translation");
+                }}
+                onOpenLogoWip={() => setLogoWipOpen(true)}
+              />
+            )}
+
+            {activeTab === "subtitle" && (
+              <SubtitleStudioScreen
+                subTab={subtitleSubTab}
+                onChangeSubTab={setSubtitleSubTab}
+                options={opts}
+                fontsMeta={ws.fontsMeta}
+                fontAtlas={ws.fontAtlas}
+                fontFamilies={ws.fontFamilies}
+                previewAssets={ws.previewAssets}
+                busy={op.busy}
+                ensureFontFamily={ws.ensureFontFamily}
+                onUpdateOptions={handleUpdateOptions}
+                onNavigateTab={setActiveTab}
+                onNotify={pushToast}
+              />
+            )}
+
+            {activeTab === "hud" && (
+              <HudLayoutScreen
+                options={opts}
+                fontsMeta={ws.fontsMeta}
+                fontAtlas={ws.fontAtlas}
+                onUpdateOptions={handleUpdateOptions}
+              />
+            )}
+
+            {activeTab === "translation" && (
+              <TranslationCompatScreen
+                subTab={translationSubTab}
+                onChangeSubTab={setTranslationSubTab}
+                options={opts}
+                compatMods={ws.compatMods}
+                compatStatuses={ws.compatStatuses}
+                busy={op.busy}
+                onUpdateOptions={handleUpdateOptions}
+                onExportCompatZip={(key, outDir, src) => void handleExportCompat(key, outDir, src)}
+                onNotify={pushToast}
+                onRequestConfirm={setConfirmState}
+              />
+            )}
+
+            {activeTab === "tools" && (
+              <ToolsScreen
+                subTab={toolsSubTab}
+                onChangeSubTab={setToolsSubTab}
+                options={opts}
+                gameSupported={Boolean(ws.currentGame?.supported)}
+                busy={op.busy}
+                onApplyProfile={handleApplyProfile}
+                onRequestResetAll={handleRequestResetAll}
+                onNotify={pushToast}
+                onRequestConfirm={setConfirmState}
+              />
+            )}
+          </div>
+        </AppShell>
+      )}
 
       {!anyModalOpen && (
         <ToastHost
@@ -700,7 +801,7 @@ export function App() {
 
             {resultModal.report.warnings.length > 0 && (
               <Banner tone="warn" title="ข้อควรทราบ">
-                <ul className="my-1 list-disc pl-4 space-y-0.5">
+                <ul className="my-1 list-disc space-y-0.5 pl-4">
                   {resultModal.report.warnings.map((w, i) => (
                     <li key={i}>{w}</li>
                   ))}
@@ -708,7 +809,7 @@ export function App() {
               </Banner>
             )}
 
-            <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-3.5 space-y-2.5">
+            <div className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] p-3.5">
               <div className="text-sm font-medium text-[var(--ink-primary)]">
                 ขั้นตอนถัดไป: เปิดภาษาไทยในเกม
               </div>
@@ -726,7 +827,7 @@ export function App() {
                 />
               )}
 
-              <label className="flex items-center gap-2 text-xs text-[var(--ink-muted)] cursor-pointer">
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--ink-muted)]">
                 <input
                   type="checkbox"
                   checked={opts.hide_done_notice_v2}

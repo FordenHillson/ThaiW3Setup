@@ -553,3 +553,236 @@ select.tw-select::-ms-expand {
     transform: translateX(0) scaleX(0.35);
   }
 }
+
+/* Cinematic Image-BG Choice Cards (Landing & Easy Setup Wizard) */
+.tw-choice-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface-panel);
+  box-shadow: var(--highlight-top);
+  transition:
+    transform var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
+  cursor: pointer;
+  text-align: left;
+}
+
+.tw-choice-card:hover:not(:disabled) {
+  border-color: rgba(212, 162, 56, 0.7);
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(212, 162, 56, 0.35), 0 16px 32px rgba(0, 0, 0, 0.55);
+}
+
+.tw-choice-card[data-selected="true"] {
+  border-color: var(--accent-primary);
+  box-shadow:
+    inset 0 1px 0 rgba(212, 162, 56, 0.5),
+    0 0 0 1px var(--accent-primary),
+    0 12px 26px rgba(0, 0, 0, 0.5);
+}
+
+.tw-choice-card-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.84) saturate(0.96);
+  transition:
+    transform 340ms var(--ease-out),
+    filter var(--motion-panel) var(--ease-out);
+}
+
+.tw-choice-card:hover:not(:disabled) .tw-choice-card-bg {
+  transform: scale(1.035);
+  filter: brightness(0.94) saturate(1.02);
+}
+
+.tw-choice-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(12, 12, 13, 0.14) 0%,
+    rgba(12, 12, 13, 0.24) 48%,
+    rgba(12, 12, 13, 0.85) 80%,
+    rgba(12, 12, 13, 0.96) 100%
+  );
+}
+
+.tw-hero-scrim-side {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(12, 12, 13, 0.95) 0%,
+    rgba(12, 12, 13, 0.80) 52%,
+    rgba(12, 12, 13, 0.36) 100%
+  );
+}
+
+.tw-sub-stroke {
+  text-shadow:
+    -1.5px -1.5px 0 #000,
+     1.5px -1.5px 0 #000,
+    -1.5px  1.5px 0 #000,
+     1.5px  1.5px 0 #000,
+     0 2px 6px rgba(0, 0, 0, 0.95);
+}
+
+/* Accessible tab active indicator (WCAG 1.4.1 shape + color, preserved in forced-colors) */
+.tw-tab-btn {
+  position: relative;
+}
+
+.tw-tab-btn[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 10px;
+  inset-block-end: 0;
+  border-block-end: 2px solid var(--accent-primary);
+  border-radius: 1px;
+}
+
+/* Rich Markdown Patch Notes prose (strictly using Obsidian & Medallion tokens) */
+.tw-md-prose h1,
+.tw-md-prose h2 {
+  font-size: var(--text-panel);
+  font-weight: 600;
+  color: var(--ink-primary);
+  margin: 1rem 0 0.5rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tw-md-prose h1:first-child,
+.tw-md-prose h2:first-child,
+.tw-md-prose h3:first-child {
+  margin-top: 0;
+}
+
+.tw-md-prose h3,
+.tw-md-prose h4 {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--accent-primary);
+  margin: 0.95rem 0 0.4rem;
+}
+
+.tw-md-prose p {
+  font-size: var(--text-helper);
+  line-height: 1.65;
+  color: var(--ink-secondary);
+  margin: 0.45rem 0;
+}
+
+.tw-md-prose ul,
+.tw-md-prose ol {
+  padding-left: 1.35rem;
+  margin: 0.45rem 0;
+}
+
+.tw-md-prose ul {
+  list-style: disc;
+}
+
+.tw-md-prose ol {
+  list-style: decimal;
+}
+
+.tw-md-prose li {
+  font-size: var(--text-helper);
+  line-height: 1.6;
+  color: var(--ink-secondary);
+  margin-bottom: 0.35rem;
+}
+
+.tw-md-prose strong {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+.tw-md-prose code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--ink-primary);
+  padding: 0.08rem 0.35rem;
+  border-radius: var(--radius-tag);
+}
+
+.tw-md-prose pre {
+  overflow-x: auto;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  padding: 0.75rem 1rem;
+  margin: 0.75rem 0;
+}
+
+.tw-md-prose pre code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.tw-md-prose blockquote {
+  margin: 0.75rem 0;
+  padding: 0.6rem 0.9rem;
+  border-left: 3px solid var(--accent-primary);
+  background: var(--accent-tint);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  color: var(--ink-primary);
+}
+
+.tw-md-prose blockquote p {
+  margin: 0;
+  color: var(--ink-primary);
+}
+
+.tw-md-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+  font-size: var(--text-xs);
+}
+
+.tw-md-prose th,
+.tw-md-prose td {
+  border: 1px solid var(--border-subtle);
+  padding: 0.45rem 0.65rem;
+  text-align: left;
+}
+
+.tw-md-prose th {
+  background: var(--surface-elevated);
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+.tw-md-prose td {
+  color: var(--ink-secondary);
+}
+
+.tw-md-prose hr {
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  margin: 1rem 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tw-choice-card,
+  .tw-choice-card-bg {
+    transition-duration: 0ms;
+  }
+
+  .tw-choice-card:hover:not(:disabled),
+  .tw-choice-card:hover:not(:disabled) .tw-choice-card-bg {
+    transform: none;
+  }
+}
+

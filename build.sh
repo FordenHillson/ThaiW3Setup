@@ -9,7 +9,7 @@ fi
 npm --prefix ui run build
 
 VERSION="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n1)"
-VERSION="${VERSION:-0.7.2}"
+VERSION="${VERSION:-0.8.0}"
 ARCH="$(uname -m)"
 
 cargo test --workspace

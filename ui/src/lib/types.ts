@@ -354,15 +354,29 @@ export interface InstallDecisions {
   compatOverwriteKeys?: string[];
 }
 
+export type AppMode = "landing" | "easy" | "advance";
+
 export type NavTab =
   | "install"
   | "subtitle"
-  | "preview"
   | "hud"
-  | "custom"
-  | "compat"
-  | "search"
-  | "profiles";
+  | "translation"
+  | "tools";
+
+export type SubtitleSubTab = "style" | "preview";
+export type TranslationSubTab = "names" | "compat";
+export type ToolsSubTab = "search" | "profiles";
+
+export type WizardStepId =
+  | "game"
+  | "subtitle_mode"
+  | "proper_names"
+  | "font"
+  | "subtitle_style"
+  | "hud_extras"
+  | "summary";
+
+export type ProperNamePreset = "double" | "thai" | "english";
 
 export type SurveyChoice = "community_manual" | "ai_day1";
 

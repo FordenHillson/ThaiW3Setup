@@ -322,7 +322,7 @@ export const mockIpc = {
     return {
       name: "ThaiW3Setup",
       title: "Witcher 3 Remastered - ติดตั้งภาษาไทย",
-      version: "0.7.2",
+      version: "0.8.0",
       dataDir: "C:\\Users\\demo\\AppData\\Roaming\\ThaiW3Setup",
       assetsDir: "c:\\Git\\ThaiW3Setup\\assets",
       isPortable: false,
@@ -892,7 +892,7 @@ export const mockIpc = {
     return { ok: true, field: "", message: "", hint: "" };
   },
   async collectReportDetails(): Promise<string> {
-    return "ThaiW3Setup report\napp: 0.7.2\n[install status]\ninstalled: true";
+    return "ThaiW3Setup report\napp: 0.8.0\n[install status]\ninstalled: true";
   },
   async prepareReportAttachment(path: string): Promise<AttachmentDto> {
     const name = path.split(/[/\\]/).pop() || "attachment.txt";
@@ -912,7 +912,7 @@ export const mockIpc = {
   async checkUpdateInfo(): Promise<UpdateCheckInfo> {
     return {
       updateAvailable: false,
-      currentVersion: "0.7.2",
+      currentVersion: "0.8.0",
       isPortable: false,
       isMacos: false,
       canInAppUpdate: true,

@@ -45,8 +45,19 @@ export const RESOURCE_CREDITS: ResourceCredit[] = [
     parts: ["svvv"],
   },
   {
+    id: "wizard-bg",
+    label: "ภาพพื้นหลังหน้าแรกและตัวช่วยตั้งค่า",
+    parts: [
+      "ภาพหน้าจอทางการ The Witcher 3: Wild Hunt — Remastered จาก ",
+      {
+        label: "CD PROJEKT RED Press Center",
+        url: "https://press.cdprojektred.com/160/848",
+      },
+    ],
+  },
+  {
     id: "hud-bg",
-    label: "ภาพพื้นหลังในหน้าต่างปรับตำแหน่งซับ",
+    label: "ภาพพื้นหลังหน้าต่างปรับตำแหน่งซับ",
     parts: [
       "MILOGAME_AVIF HDR (",
       {

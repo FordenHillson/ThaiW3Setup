@@ -199,6 +199,101 @@ export function renderSubtitlePreview(
   ctx.restore();
 }
 
+export type FontPreviewSlot = "dialog" | "title" | "book";
+
+export function renderFontSlotPreview(
+  canvas: HTMLCanvasElement,
+  slot: FontPreviewSlot,
+  opts: InstallOptions,
+  atlas: FontAtlas | null,
+  bgImage?: HTMLImageElement | null,
+): void {
+  if (slot === "dialog") {
+    renderSubtitlePreview(canvas, opts, atlas, bgImage);
+    return;
+  }
+
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  const w = Math.max(300, Math.round(rect.width || canvas.clientWidth || 640));
+  const h = Math.max(120, Math.round(rect.height || canvas.clientHeight || 140));
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  ctx.save();
+  ctx.scale(dpr, dpr);
+
+  if (bgImage && bgImage.complete && bgImage.naturalWidth > 0) {
+    const imgRatio = bgImage.naturalWidth / bgImage.naturalHeight;
+    const canvasRatio = w / h;
+    const drawW = canvasRatio > imgRatio ? w : h * imgRatio;
+    const drawH = canvasRatio > imgRatio ? w / imgRatio : h;
+    const drawX = (w - drawW) / 2;
+    const drawY = (h - drawH) * 0.5;
+    ctx.drawImage(bgImage, drawX, drawY, drawW, drawH);
+
+    const vignette = ctx.createLinearGradient(0, 0, 0, h);
+    vignette.addColorStop(0, "rgba(12, 12, 13, 0.50)");
+    vignette.addColorStop(0.5, "rgba(12, 12, 13, 0.58)");
+    vignette.addColorStop(1, "rgba(12, 12, 13, 0.86)");
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, w, h);
+  } else {
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, "#161518");
+    grad.addColorStop(1, "#0c0c0d");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  const maxW = w - 48;
+  if (slot === "title") {
+    drawAtlasRun(
+      ctx,
+      atlas,
+      [{ text: "กริฟฟินแห่งไวท์ออร์ชาร์ด", color: "#d4a238" }],
+      w / 2,
+      h * 0.48,
+      26,
+      maxW,
+    );
+    drawAtlasRun(
+      ctx,
+      atlas,
+      [{ text: "อสูรกายครึ่งอินทรีครึ่งสิงโต · จุดอ่อน: สัญญาณอาร์ด", color: "#b5b0a6" }],
+      w / 2,
+      h * 0.76,
+      17,
+      maxW,
+    );
+  } else {
+    drawAtlasRun(
+      ctx,
+      atlas,
+      [{ text: "บันทึกแห่งคาเออร์ มอร์เฮน", color: "#d4a238" }],
+      w / 2,
+      h * 0.40,
+      21,
+      maxW,
+    );
+    drawAtlasRun(
+      ctx,
+      atlas,
+      [{ text: "“ดาบเงินสำหรับอสูร ดาบเหล็กสำหรับมนุษย์”", color: "#f2efe9" }],
+      w / 2,
+      h * 0.70,
+      18,
+      maxW,
+    );
+  }
+
+  ctx.restore();
+}
+
 export interface HudSceneOptions {
   viewMode?: HudViewMode;
   snappedCenterX?: boolean;

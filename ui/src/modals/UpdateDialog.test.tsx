@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import * as ipc from "../lib/ipc";
 import type { AppInfo, UpdateCheckInfo } from "../lib/types";
 import { UpdateDialog } from "./UpdateDialog";
 
@@ -17,6 +18,7 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   cleanup();
 });
 
@@ -105,6 +107,46 @@ describe("UpdateDialog", () => {
     expect(onCheckAgain).toHaveBeenCalledTimes(1);
   });
 
+  it("renders rich Markdown patch notes + images and waits for explicit user click before downloading", async () => {
+    const installSpy = vi.spyOn(ipc, "installAppUpdate").mockResolvedValue(undefined);
+
+    render(
+      <UpdateDialog
+        open={true}
+        onClose={vi.fn()}
+        updateInfo={makeUpdateInfo({
+          updateAvailable: true,
+          canInAppUpdate: true,
+          release: {
+            version: "0.8.0",
+            notes: [
+              "### สิ่งใหม่ในเวอร์ชันนี้",
+              "- **ระบบ Setup แบบง่าย**",
+              "![ภาพตัวอย่าง](https://example.com/preview.png)",
+            ].join("\n"),
+            download_url: "https://github.com/FordenHillson/ThaiW3Setup/releases/download/v0.8.0/ThaiW3Setup-0.8.0-setup.exe",
+            page_url: "https://github.com/FordenHillson/ThaiW3Setup/releases/tag/v0.8.0",
+          },
+        })}
+        appInfo={APP_INFO}
+        checking={false}
+        error={null}
+        onCheckAgain={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("heading", { name: "สิ่งใหม่ในเวอร์ชันนี้" })).toBeTruthy();
+    expect(screen.getByText("ระบบ Setup แบบง่าย")).toBeTruthy();
+    const img = screen.getByRole("img", { name: "ภาพตัวอย่าง" }) as HTMLImageElement;
+    expect(img.src).toBe("https://example.com/preview.png");
+    expect(installSpy).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "อัปเดตเลย" }));
+    await waitFor(() => {
+      expect(installSpy).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("labels installer download as .exe for setup installs and .zip for portable", () => {
     const { rerender } = render(
       <UpdateDialog
@@ -128,7 +170,7 @@ describe("UpdateDialog", () => {
     );
 
     expect(screen.getByRole("button", { name: "ดาวน์โหลดตัวติดตั้ง (.exe)" })).toBeTruthy();
-    expect(screen.getByText(/ดาวน์โหลดไฟล์ตัวติดตั้ง \(\.exe\) แล้วรันติดตั้งทับเวอร์ชันเดิมได้ทันที/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "ไว้ทีหลัง" })).toBeTruthy();
 
     rerender(
       <UpdateDialog
@@ -152,6 +194,5 @@ describe("UpdateDialog", () => {
     );
 
     expect(screen.getByRole("button", { name: "ดาวน์โหลด (.zip)" })).toBeTruthy();
-    expect(screen.getByText(/ดาวน์โหลดไฟล์ zip แล้วแตกทับโฟลเดอร์เดิม/)).toBeTruthy();
   });
 });
