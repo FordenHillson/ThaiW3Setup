@@ -48,7 +48,7 @@ export function Dialog({
   }, [open]);
 
   const resolvedMaxWidth =
-    maxWidth ?? (wide ? "min(880px, calc(100vw - 32px))" : undefined);
+    maxWidth ?? (wide ? "min(56rem, calc(100dvw - 2rem))" : undefined);
 
   return (
     <dialog
@@ -69,7 +69,7 @@ export function Dialog({
       }}
     >
       {rendered && (
-        <div className="flex max-h-[calc(100vh-36px)] flex-col">
+        <div className="flex max-h-[calc(100dvh-2.25rem)] flex-col">
           <header className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] p-5">
             <div className="min-w-0">
               <h1 id={headingId} className="m-0 text-base font-semibold text-[var(--ink-primary)]">

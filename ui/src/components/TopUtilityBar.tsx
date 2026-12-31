@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { ChevronDown, FolderOpen, FolderSearch } from "lucide-react";
 import { Button, PopoverMenu, type PopoverMenuItem } from "../design/primitives";
+import type { UiScaleState } from "../hooks/useUiScale";
 import type { AppInfo, GameInfo, UpdateCheckInfo } from "../lib/types";
+import { UiScaleControl } from "./UiScaleControl";
 
 export function MedallionGlyph() {
   return (
@@ -112,7 +114,7 @@ export function GameTargetPill({
       placement="bottom"
       widthClass="w-96"
       triggerAriaLabel="เลือกโฟลเดอร์เกมและเปิดโฟลเดอร์ mods"
-      triggerClassName="inline-flex min-h-9 max-w-[360px] items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-panel)] px-3 py-1 text-xs text-[var(--ink-primary)] transition-colors duration-[var(--motion-fast)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-elevated)] cursor-pointer"
+      triggerClassName="inline-flex min-h-9 max-w-[24rem] items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-panel)] px-3 py-1 text-xs text-[var(--ink-primary)] transition-colors duration-[var(--motion-fast)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-elevated)] cursor-pointer"
       trigger={(open) => (
         <>
           <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${gamePillDot}`} />
@@ -145,6 +147,7 @@ interface TopUtilityBarProps {
   currentGame: GameInfo | null;
   updateInfo: UpdateCheckInfo | null;
   showSurveyDot: boolean;
+  uiScale?: UiScaleState;
   extraRight?: ReactNode;
   onLogoClick: () => void;
   onSelectGamePath: (path: string) => void;
@@ -163,6 +166,7 @@ export function TopUtilityBar({
   currentGame,
   updateInfo,
   showSurveyDot,
+  uiScale,
   extraRight,
   onLogoClick,
   onSelectGamePath,
@@ -174,7 +178,7 @@ export function TopUtilityBar({
   onOpenAbout,
 }: TopUtilityBarProps) {
   return (
-    <header className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--surface-sunken)] px-5 py-2">
+    <header className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--surface-sunken)] px-[clamp(1.25rem,2.2dvw,2.5rem)] py-2">
       <button
         type="button"
         onClick={onLogoClick}
@@ -200,6 +204,15 @@ export function TopUtilityBar({
           onBrowseGame={onBrowseGame}
           onOpenModsFolder={onOpenModsFolder}
         />
+        {uiScale && (
+          <UiScaleControl
+            scale={uiScale.scale}
+            onSetScale={(next) => uiScale.setScale(next, true)}
+            onZoomIn={uiScale.zoomIn}
+            onZoomOut={uiScale.zoomOut}
+            onReset={uiScale.resetScale}
+          />
+        )}
 
         <div className="ml-1 hidden items-center gap-0.5 border-l border-[var(--border-subtle)] pl-1.5 md:flex">
           <Button variant="ghost" size="sm" onClick={onOpenSurvey} className="relative px-2.5">

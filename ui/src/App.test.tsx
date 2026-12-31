@@ -168,4 +168,24 @@ describe("App redesigned setup flows", () => {
       expect(screen.getByRole("button", { name: /ดูรายละเอียด/ })).toBeTruthy();
     });
   });
+
+  it("exposes the ขนาดจอ UI scale control and responds to presets and Ctrl+0 reset", async () => {
+    await mockIpc.markSurveySeen();
+    window.localStorage.removeItem("thaiw3_ui_scale");
+    document.documentElement.style.removeProperty("--ui-scale");
+
+    render(<App />);
+
+    const scaleBtn = await screen.findByRole("button", { name: "ปรับขนาดหน้าจอ" });
+    fireEvent.click(scaleBtn);
+
+    fireEvent.click(screen.getByRole("button", { name: "ใหญ่" }));
+    expect(document.documentElement.style.getPropertyValue("--ui-scale")).toBe("1.15");
+    expect(scaleBtn.textContent).toContain("115%");
+
+    fireEvent.keyDown(window, { key: "0", ctrlKey: true });
+    await waitFor(() => {
+      expect(document.documentElement.style.getPropertyValue("--ui-scale")).toBe("1");
+    });
+  });
 });

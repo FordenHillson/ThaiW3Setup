@@ -181,7 +181,7 @@ export function CustomSheetsScreen({
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="tw-container space-y-5">
       <Banner tone="neutral" title="ลำดับความสำคัญของคำแปลเสริม">
         หากหลายชีตมีข้อความ ID เดียวกัน ชีตที่อยู่ <strong>ด้านล่าง</strong> จะทับค่าของชีตที่อยู่ด้านบน
       </Banner>

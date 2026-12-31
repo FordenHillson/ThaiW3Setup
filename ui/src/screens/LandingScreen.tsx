@@ -2,6 +2,7 @@ import { Archive, ArrowRight, RefreshCw, Sparkles } from "lucide-react";
 import { OperationFooterBar } from "../components/OperationFooterBar";
 import { TopUtilityBar } from "../components/TopUtilityBar";
 import { Banner, Button, ImageChoiceCard } from "../design/primitives";
+import type { UiScaleState } from "../hooks/useUiScale";
 import { resolveWizardArt } from "../lib/wizardArt";
 import type {
   AppInfo,
@@ -22,6 +23,7 @@ interface LandingScreenProps {
   previewAssets: PreviewAssetsMeta | null;
   updateInfo: UpdateCheckInfo | null;
   showSurveyDot: boolean;
+  uiScale?: UiScaleState;
   busy: boolean;
   progress: number;
   statusMessage: string;
@@ -51,6 +53,7 @@ export function LandingScreen({
   previewAssets,
   updateInfo,
   showSurveyDot,
+  uiScale,
   busy,
   progress,
   statusMessage,
@@ -84,6 +87,7 @@ export function LandingScreen({
         currentGame={currentGame}
         updateInfo={updateInfo}
         showSurveyDot={showSurveyDot}
+        uiScale={uiScale}
         onLogoClick={() => {}}
         onSelectGamePath={onSelectGamePath}
         onBrowseGame={onBrowseGame}
@@ -94,8 +98,8 @@ export function LandingScreen({
         onOpenAbout={onOpenAbout}
       />
 
-      <main className="min-h-0 flex-1 overflow-y-auto px-6 py-6 sm:px-10">
-        <div className="mx-auto flex min-h-full w-full max-w-5xl flex-col justify-center">
+      <main className="min-h-0 flex-1 overflow-y-auto px-[clamp(1.25rem,3dvw,3rem)] py-6">
+        <div className="tw-container flex min-h-full flex-col justify-center">
           {lastError && (
             <div className="mb-4">
               <Banner
@@ -171,7 +175,7 @@ export function LandingScreen({
               badge="แนะนำ"
               title="ตั้งค่าแบบง่าย"
               subtitle="ถามทีละขั้น · ติดตั้งหรือสร้าง .zip"
-              minHeightClass="min-h-[340px] sm:min-h-[390px]"
+              minHeightClass="min-h-[clamp(21rem,46dvh,34rem)]"
               disabled={busy}
               onClick={onStartEasy}
               trailing={
@@ -185,7 +189,7 @@ export function LandingScreen({
               art={advanceArt}
               title="โหมดขั้นสูง"
               subtitle="ปรับเองทั้งหมด · ไม่ต้องตอบคำถาม"
-              minHeightClass="min-h-[340px] sm:min-h-[390px]"
+              minHeightClass="min-h-[clamp(21rem,46dvh,34rem)]"
               disabled={busy}
               onClick={onEnterAdvance}
               trailing={

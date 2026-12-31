@@ -167,7 +167,7 @@ export function renderSubtitlePreview(
   ctx.lineWidth = 1;
   ctx.strokeRect((w - barW) / 2, 10, barW, h - 20);
 
-  const scale = Math.min(1.05, (w / 1000) * 0.92);
+  const scale = Math.min(1.38, Math.min(w / 920, h / 128) * 0.96);
   const px1 = Math.max(14, Math.round(opts.size1 * scale));
   const px2 = Math.max(12, Math.round(opts.size2 * scale));
 
@@ -251,6 +251,7 @@ export function renderFontSlotPreview(
   }
 
   const maxW = w - 48;
+  const hScale = Math.max(1, Math.min(1.42, h / 138));
   if (slot === "title") {
     drawAtlasRun(
       ctx,
@@ -258,7 +259,7 @@ export function renderFontSlotPreview(
       [{ text: "กริฟฟินแห่งไวท์ออร์ชาร์ด", color: "#d4a238" }],
       w / 2,
       h * 0.48,
-      26,
+      Math.round(26 * hScale),
       maxW,
     );
     drawAtlasRun(
@@ -267,7 +268,7 @@ export function renderFontSlotPreview(
       [{ text: "อสูรกายครึ่งอินทรีครึ่งสิงโต · จุดอ่อน: สัญญาณอาร์ด", color: "#b5b0a6" }],
       w / 2,
       h * 0.76,
-      17,
+      Math.round(17 * hScale),
       maxW,
     );
   } else {
@@ -277,7 +278,7 @@ export function renderFontSlotPreview(
       [{ text: "บันทึกแห่งคาเออร์ มอร์เฮน", color: "#d4a238" }],
       w / 2,
       h * 0.40,
-      21,
+      Math.round(21 * hScale),
       maxW,
     );
     drawAtlasRun(
@@ -286,7 +287,7 @@ export function renderFontSlotPreview(
       [{ text: "“ดาบเงินสำหรับอสูร ดาบเหล็กสำหรับมนุษย์”", color: "#f2efe9" }],
       w / 2,
       h * 0.70,
-      18,
+      Math.round(18 * hScale),
       maxW,
     );
   }
@@ -444,9 +445,10 @@ export function renderHudLayoutScene(
     ctx.setLineDash([]);
 
     if (isSel || isHov) {
-      ctx.font = `600 11px ${FALLBACK_FONT_FAMILY}`;
-      const pillW = ctx.measureText(label).width + 14;
-      const pillH = 20;
+      const pillFontPx = Math.round(Math.max(11, Math.min(14, cw / 82)));
+      ctx.font = `600 ${pillFontPx}px ${FALLBACK_FONT_FAMILY}`;
+      const pillW = ctx.measureText(label).width + Math.round(pillFontPx * 1.3);
+      const pillH = Math.round(pillFontPx * 1.8);
       const preferBelow = key === "dialog" && showSub;
       let pillX = Math.max(6, Math.min(cw - pillW - 6, rx));
       let pillY = ry >= pillH + 6 ? ry - pillH - 4 : ry + rh + 4;

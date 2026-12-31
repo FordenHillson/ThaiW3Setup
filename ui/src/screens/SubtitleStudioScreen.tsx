@@ -44,7 +44,7 @@ export function SubtitleStudioScreen({
 }: SubtitleStudioScreenProps) {
   return (
     <div className="space-y-4">
-      <div className="mx-auto max-w-5xl">
+      <div className={subTab === "preview" ? "tw-container-studio" : "tw-container"}>
         <SegmentedTabs
           ariaLabel="หมวดซับ ฟอนต์ และจำลองในเกม"
           value={subTab}

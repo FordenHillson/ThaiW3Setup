@@ -26,6 +26,7 @@ import {
   Switch,
   type PopoverMenuItem,
 } from "../design/primitives";
+import type { UiScaleState } from "../hooks/useUiScale";
 import {
   renderFontSlotPreview,
   renderSubtitlePreview,
@@ -80,6 +81,7 @@ interface EasySetupWizardProps {
   compatStatuses: PatchStatusDto[];
   updateInfo: UpdateCheckInfo | null;
   showSurveyDot: boolean;
+  uiScale?: UiScaleState;
   busy: boolean;
   progress: number;
   statusMessage: string;
@@ -118,6 +120,7 @@ export function EasySetupWizard({
   compatStatuses,
   updateInfo,
   showSurveyDot,
+  uiScale,
   busy,
   progress,
   statusMessage,
@@ -373,6 +376,7 @@ export function EasySetupWizard({
         currentGame={currentGame}
         updateInfo={updateInfo}
         showSurveyDot={showSurveyDot}
+        uiScale={uiScale}
         extraRight={
           <Button variant="ghost" size="sm" onClick={onGoLanding} className="px-2.5">
             <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
@@ -390,7 +394,7 @@ export function EasySetupWizard({
       />
 
       {/* Compact Stepper Bar */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--surface-panel)] px-5 py-2.5">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--surface-panel)] px-[clamp(1.25rem,2.2dvw,2.5rem)] py-2.5">
         <nav aria-label="ขั้นตอนการตั้งค่า" className="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap">
           {needsGameStep && (
             <>
@@ -468,9 +472,9 @@ export function EasySetupWizard({
       </div>
 
       {/* Main Wizard Canvas */}
-      <main className="min-h-0 flex-1 overflow-y-auto px-6 py-6 sm:px-10">
+      <main className="min-h-0 flex-1 overflow-y-auto px-[clamp(1.25rem,2.5dvw,2.75rem)] py-[clamp(1.25rem,2dvh,2rem)]">
         {lastError && (
-          <div className="mx-auto mb-4 max-w-5xl">
+          <div className="tw-container mb-4">
             <Banner
               tone="bad"
               title="เกิดข้อผิดพลาดในการดำเนินการ"
@@ -492,7 +496,7 @@ export function EasySetupWizard({
 
         {/* STEP 0: Conditional Game Folder Selection */}
         {step === "game" && (
-          <div className="tw-screen-enter mx-auto max-w-3xl space-y-4">
+          <div className="tw-screen-enter tw-container-narrow space-y-4">
             <h1 className="m-0 text-lg font-semibold text-[var(--ink-primary)]">
               เลือกโฟลเดอร์เกม The Witcher 3
             </h1>
@@ -570,7 +574,7 @@ export function EasySetupWizard({
 
         {/* STEP 1: Subtitle Mode (Most Important) */}
         {step === "subtitle_mode" && (
-          <div className="tw-screen-enter mx-auto max-w-5xl space-y-5">
+          <div className="tw-screen-enter tw-container space-y-5">
             <h1 className="m-0 text-lg font-semibold text-[var(--ink-primary)]">
               เลือกรูปแบบซับไตเติล
             </h1>
@@ -582,7 +586,7 @@ export function EasySetupWizard({
                 selected={options.mode === "thai"}
                 title="ไทยอย่างเดียว"
                 subtitle="จอโล่ง อ่านสบาย"
-                minHeightClass="min-h-[320px]"
+                minHeightClass="min-h-[clamp(18.5rem,38dvh,28rem)]"
                 previewSlot={
                   <div className="tw-sub-stroke text-sm font-medium text-[var(--ink-primary)]">
                     <span style={{ color: options.speaker_color_geralt }} className="font-semibold">
@@ -602,7 +606,7 @@ export function EasySetupWizard({
                 selected={options.mode === "double" && options.thai_first}
                 title="2 ภาษา (ไทยบน)"
                 subtitle="มีอังกฤษล่างไว้เทียบ"
-                minHeightClass="min-h-[320px]"
+                minHeightClass="min-h-[clamp(18.5rem,38dvh,28rem)]"
                 previewSlot={
                   <div className="space-y-0.5">
                     <div className="tw-sub-stroke text-sm font-medium text-[var(--ink-primary)]">
@@ -627,7 +631,7 @@ export function EasySetupWizard({
                 selected={options.mode === "double" && !options.thai_first}
                 title="2 ภาษา (อังกฤษบน)"
                 subtitle="เน้นฝึกภาษาอังกฤษ"
-                minHeightClass="min-h-[320px]"
+                minHeightClass="min-h-[clamp(18.5rem,38dvh,28rem)]"
                 previewSlot={
                   <div className="space-y-0.5">
                     <div className="tw-sub-stroke text-sm font-medium text-[var(--ink-primary)]">
@@ -652,7 +656,7 @@ export function EasySetupWizard({
 
         {/* STEP 2: Proper Names */}
         {step === "proper_names" && (
-          <div className="tw-screen-enter mx-auto max-w-5xl space-y-5">
+          <div className="tw-screen-enter tw-container space-y-5">
             <h1 className="m-0 text-lg font-semibold text-[var(--ink-primary)]">
               ชื่อตัวละคร เมือง และมอนสเตอร์
             </h1>
@@ -693,7 +697,7 @@ export function EasySetupWizard({
                   selected={currentNamePreset === card.preset}
                   title={card.title}
                   subtitle={card.subtitle}
-                  minHeightClass="min-h-[320px]"
+                  minHeightClass="min-h-[clamp(18.5rem,38dvh,28rem)]"
                   previewSlot={
                     <span className="inline-block rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface-sunken)]/80 px-3 py-1.5 text-sm font-medium text-[var(--accent-primary)]">
                       {card.sample}
@@ -711,7 +715,7 @@ export function EasySetupWizard({
 
         {/* STEP 3: Font (Optional 2-Card Gate -> Live Real-Font Preview Sub-view) */}
         {step === "font" && !subMode.font && (
-          <div className="tw-screen-enter mx-auto max-w-4xl space-y-5">
+          <div className="tw-screen-enter tw-container-narrow space-y-5">
             <div className="flex items-center gap-2.5">
               <h1 className="m-0 text-lg font-semibold text-[var(--ink-primary)]">
                 ต้องการเปลี่ยนฟอนต์ไหม?
@@ -725,7 +729,7 @@ export function EasySetupWizard({
                 badge="ข้าม · แนะนำ"
                 title="ใช้ CS PraKas"
                 subtitle="อ่านชัดทั้งซับและเมนู"
-                minHeightClass="min-h-[320px]"
+                minHeightClass="min-h-[clamp(18.5rem,38dvh,28rem)]"
                 trailing={
                   <ArrowRight className="h-5 w-5 text-[var(--accent-primary)] transition-transform group-hover:translate-x-1" strokeWidth={1.7} />
                 }
@@ -739,7 +743,7 @@ export function EasySetupWizard({
                 art={resolveWizardArt("step3_font_custom", fontsMeta, previewAssets)}
                 title="เลือกฟอนต์เอง"
                 subtitle="3 ชุดผสม · 6 ฟอนต์เดี่ยว"
-                minHeightClass="min-h-[320px]"
+                minHeightClass="min-h-[clamp(18.5rem,38dvh,28rem)]"
                 trailing={
                   <ArrowRight className="h-5 w-5 text-[var(--ink-primary)] transition-all group-hover:translate-x-1 group-hover:text-[var(--accent-primary)]" strokeWidth={1.7} />
                 }
@@ -750,7 +754,7 @@ export function EasySetupWizard({
         )}
 
         {step === "font" && subMode.font && (
-          <div className="tw-screen-enter mx-auto max-w-4xl space-y-4">
+          <div className="tw-screen-enter tw-container-narrow space-y-4">
             <div className="flex items-center justify-between gap-2">
               <h1 className="m-0 text-lg font-semibold text-[var(--ink-primary)]">
                 เลือกฟอนต์ภาษาไทย
@@ -768,7 +772,7 @@ export function EasySetupWizard({
             {/* Live Real-Font Preview Canvas (assets/fonts/*.bundle glyph contours) */}
             <div className="overflow-hidden rounded-[var(--radius-panel)] border border-[var(--border-strong)] bg-[var(--surface-sunken)]">
               <div className="relative">
-                <canvas ref={fontCanvasRef} className="block h-[138px] w-full" />
+                <canvas ref={fontCanvasRef} className="block h-[clamp(8.5rem,15dvh,13rem)] w-full" />
                 <div className="absolute right-2.5 top-2.5 inline-flex rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface-sunken)]/80 p-0.5 text-xs">
                   {(
                     [
@@ -870,7 +874,7 @@ export function EasySetupWizard({
 
         {/* STEP 4: Subtitle Style (Optional 2-Card Gate -> Compact Sub-view) */}
         {step === "subtitle_style" && !subMode.style && (
-          <div className="tw-screen-enter mx-auto max-w-4xl space-y-5">
+          <div className="tw-screen-enter tw-container-narrow space-y-5">
             <div className="flex items-center gap-2.5">
               <h1 className="m-0 text-lg font-semibold text-[var(--ink-primary)]">
                 ต้องการปรับขนาดและสีซับไหม?
@@ -884,7 +888,7 @@ export function EasySetupWizard({
                 badge="ข้าม · แนะนำ"
                 title="ใช้ค่าแนะนำ"
                 subtitle="ขนาด 28px · แยกสีผู้พูด"
-                minHeightClass="min-h-[320px]"
+                minHeightClass="min-h-[clamp(18.5rem,38dvh,28rem)]"
                 previewSlot={
                   <div className="tw-sub-stroke text-sm font-medium text-[var(--ink-primary)]">
                     <span style={{ color: DEFAULT_SUBTITLE_STYLE_OPTIONS.speaker_color_geralt }} className="font-semibold">
@@ -911,7 +915,7 @@ export function EasySetupWizard({
                 art={resolveWizardArt("step4_style_custom", fontsMeta, previewAssets)}
                 title="ปรับเอง / ปิดสไตล์ซับ"
                 subtitle="ขนาดซับ · สีผู้พูด · เลี่ยงชนม็อด HUD"
-                minHeightClass="min-h-[320px]"
+                minHeightClass="min-h-[clamp(18.5rem,38dvh,28rem)]"
                 trailing={
                   <ArrowRight className="h-5 w-5 text-[var(--ink-primary)] transition-all group-hover:translate-x-1 group-hover:text-[var(--accent-primary)]" strokeWidth={1.7} />
                 }
@@ -922,7 +926,7 @@ export function EasySetupWizard({
         )}
 
         {step === "subtitle_style" && subMode.style && (
-          <div className="tw-screen-enter mx-auto max-w-4xl space-y-4">
+          <div className="tw-screen-enter tw-container-narrow space-y-4">
             <div className="flex items-center justify-between gap-2">
               <h1 className="m-0 text-lg font-semibold text-[var(--ink-primary)]">
                 ปรับขนาดและสีซับ
@@ -938,7 +942,7 @@ export function EasySetupWizard({
             </div>
 
             <div className="overflow-hidden rounded-[var(--radius-panel)] border border-[var(--border-strong)] bg-[var(--surface-sunken)]">
-              <canvas ref={styleCanvasRef} className="block h-[116px] w-full" />
+              <canvas ref={styleCanvasRef} className="block h-[clamp(7.5rem,13dvh,11rem)] w-full" />
             </div>
 
             <Panel>
@@ -999,7 +1003,7 @@ export function EasySetupWizard({
 
         {/* STEP 5: HUD & Extras (Optional 2-Card Gate -> Sub-view) */}
         {step === "hud_extras" && !subMode.hud && (
-          <div className="tw-screen-enter mx-auto max-w-4xl space-y-5">
+          <div className="tw-screen-enter tw-container-narrow space-y-5">
             <div className="flex items-center gap-2.5">
               <h1 className="m-0 text-lg font-semibold text-[var(--ink-primary)]">
                 ต้องการขยับตำแหน่ง HUD หรือปรับส่วนเสริมไหม?
@@ -1013,7 +1017,7 @@ export function EasySetupWizard({
                 badge="ข้าม · แนะนำ"
                 title="ใช้ค่ามาตรฐาน"
                 subtitle={`HUD เดิม · Storybook${detectedCompat.length > 0 ? " · แพตช์ใช้ร่วม" : ""}`}
-                minHeightClass="min-h-[320px]"
+                minHeightClass="min-h-[clamp(18.5rem,38dvh,28rem)]"
                 trailing={
                   <ArrowRight className="h-5 w-5 text-[var(--accent-primary)] transition-transform group-hover:translate-x-1" strokeWidth={1.7} />
                 }
@@ -1037,7 +1041,7 @@ export function EasySetupWizard({
                 art={resolveWizardArt("step5_hud_custom", fontsMeta, previewAssets)}
                 title="ปรับตำแหน่ง HUD เอง"
                 subtitle="ลากตำแหน่งซับ · Storybook · แพตช์ใช้ร่วม"
-                minHeightClass="min-h-[320px]"
+                minHeightClass="min-h-[clamp(18.5rem,38dvh,28rem)]"
                 trailing={
                   <ArrowRight className="h-5 w-5 text-[var(--ink-primary)] transition-all group-hover:translate-x-1 group-hover:text-[var(--accent-primary)]" strokeWidth={1.7} />
                 }
@@ -1048,7 +1052,7 @@ export function EasySetupWizard({
         )}
 
         {step === "hud_extras" && subMode.hud && (
-          <div className="tw-screen-enter mx-auto max-w-5xl space-y-4">
+          <div className="tw-screen-enter tw-container-studio space-y-4">
             <div className="flex items-center justify-between gap-2">
               <h1 className="m-0 text-lg font-semibold text-[var(--ink-primary)]">
                 ตำแหน่ง HUD และส่วนเสริม
@@ -1102,6 +1106,7 @@ export function EasySetupWizard({
               options={options}
               fontsMeta={fontsMeta}
               fontAtlas={fontAtlas}
+              embedded
               onUpdateOptions={onUpdateOptions}
             />
           </div>
@@ -1109,7 +1114,7 @@ export function EasySetupWizard({
 
         {/* STEP 6: SUMMARY + LANGUAGE SLOT + HERO INSTALL & ZIP PAIR */}
         {step === "summary" && (
-          <div className="tw-screen-enter mx-auto max-w-5xl space-y-4">
+          <div className="tw-screen-enter tw-container space-y-4">
             {/* Compact 1-Row Language Slot Selector (Turkish vs English) */}
             <LanguageSlotSelector
               slot={options.slot}
@@ -1234,7 +1239,7 @@ export function EasySetupWizard({
           onCancel={onCancel}
         />
       ) : (
-        <footer className="flex shrink-0 items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--surface-sunken)] px-6 py-2.5">
+        <footer className="flex shrink-0 items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--surface-sunken)] px-[clamp(1.25rem,2.2dvw,2.5rem)] py-2.5">
           <Button variant="ghost" size="sm" onClick={goBack}>
             <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
             {currentStepIdx === 0 && !subMode.font && !subMode.style && !subMode.hud

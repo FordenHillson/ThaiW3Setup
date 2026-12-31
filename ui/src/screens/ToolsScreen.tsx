@@ -41,7 +41,7 @@ export function ToolsScreen({
           : "space-y-4"
       }
     >
-      <div className={subTab === "search" ? "shrink-0" : "mx-auto max-w-5xl"}>
+      <div className={subTab === "search" ? "shrink-0" : "tw-container"}>
         <SegmentedTabs
           ariaLabel="หมวดค้นหาและโปรไฟล์"
           value={subTab}
@@ -65,7 +65,7 @@ export function ToolsScreen({
             onNotify={onNotify}
             onRequestConfirm={onRequestConfirm}
           />
-          <div className="mx-auto max-w-5xl">
+          <div className="tw-container">
             <Panel title="คืนค่าเริ่มต้นทั้งหมด">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="text-xs text-[var(--ink-secondary)]">

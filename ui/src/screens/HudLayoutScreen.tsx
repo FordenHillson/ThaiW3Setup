@@ -27,6 +27,7 @@ interface Props {
   options: InstallOptions;
   fontsMeta: FontsMeta | null;
   fontAtlas: FontAtlas | null;
+  embedded?: boolean;
   onUpdateOptions: (patch: Partial<InstallOptions>) => void;
 }
 
@@ -121,6 +122,7 @@ export function HudLayoutScreen({
   options,
   fontsMeta,
   fontAtlas,
+  embedded = false,
   onUpdateOptions,
 }: Props) {
   const workspaceRef = useRef<HTMLDivElement>(null);
@@ -525,7 +527,7 @@ export function HudLayoutScreen({
       className={
         fullscreen
           ? "fixed inset-0 z-50 flex flex-col gap-4 overflow-y-auto bg-[var(--surface-canvas)] p-5"
-          : "w-full space-y-4"
+          : "tw-container-studio space-y-4"
       }
     >
       {!options.subtitle_style && (
@@ -634,8 +636,10 @@ export function HudLayoutScreen({
             className="mx-auto w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface-sunken)]"
             style={{
               maxWidth: fullscreen
-                ? "calc((100vh - 148px) * 16 / 9)"
-                : "calc((100vh - 220px) * 16 / 9)",
+                ? "calc((100dvh - 9.5rem) * 16 / 9)"
+                : embedded
+                ? "calc((100dvh - 20.5rem) * 16 / 9)"
+                : "calc((100dvh - 13.5rem) * 16 / 9)",
             }}
           >
             <canvas
@@ -682,12 +686,12 @@ export function HudLayoutScreen({
           </div>
         </Panel>
 
-        {/* Right: Fixed-Width Layer Inspector (hidden in fullscreen) */}
+        {/* Right: Fluid rem-Width Layer Inspector (hidden in fullscreen) */}
         {!fullscreen && (
           <Panel
             title="องค์ประกอบ HUD"
             subtitle="เลือกชั้นที่ต้องการปรับละเอียด"
-            className="w-full shrink-0 min-[900px]:w-[276px] xl:w-[320px]"
+            className="w-full shrink-0 min-[900px]:w-[21rem] xl:w-[24rem]"
           >
             <div className="space-y-4">
               {/* 3-Row Vertical Layer List */}

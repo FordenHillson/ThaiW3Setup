@@ -56,7 +56,7 @@ export function CompatPatchesScreen({
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="tw-container space-y-5">
       <Banner tone="neutral" title="แพตช์ใช้ร่วมสำหรับม็อดปรับหน้าตาเกม (UI Mods)">
         รองรับแบบแยก pack และ <code className="font-mono text-xs text-[var(--ink-primary)]">mod0InkAndIron_*</code> อัตโนมัติ โดยข้ามส่วนแผนที่/ภาพที่ไม่กระทบภาษาไทย
       </Banner>

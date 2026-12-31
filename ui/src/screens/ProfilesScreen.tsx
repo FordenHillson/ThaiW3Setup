@@ -86,7 +86,7 @@ export function ProfilesScreen({
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="tw-container space-y-5">
       <Panel
         title="บันทึกค่าที่ตั้งไว้เป็นโปรไฟล์ใหม่"
         subtitle="เก็บชุดการตั้งค่าฟอนต์ รูปแบบซับ สี ตำแหน่ง HUD และชีตคำแปลเสริม เพื่อสลับใช้งานได้ทันที"

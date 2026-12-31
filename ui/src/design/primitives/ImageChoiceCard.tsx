@@ -24,7 +24,7 @@ export function ImageChoiceCard({
   badgeTone = "accent",
   selected = false,
   disabled = false,
-  minHeightClass = "min-h-[300px]",
+  minHeightClass = "min-h-[clamp(18.5rem,38dvh,28rem)]",
   previewSlot,
   trailing,
   onClick,
@@ -81,14 +81,8 @@ export function ImageChoiceCard({
 
       <div className="relative z-10 mt-auto flex items-end justify-between gap-3 pt-4">
         <div className="min-w-0">
-          <div className="text-lg font-semibold leading-snug text-[var(--ink-primary)]">
-            {title}
-          </div>
-          {subtitle && (
-            <div className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
-              {subtitle}
-            </div>
-          )}
+          <div className="tw-choice-card-title">{title}</div>
+          {subtitle && <div className="tw-choice-card-subtitle mt-1">{subtitle}</div>}
         </div>
         {trailing && <div className="shrink-0">{trailing}</div>}
       </div>

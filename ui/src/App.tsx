@@ -5,6 +5,7 @@ import { Banner, Button, Dialog, ToastHost, type ToastItem, type Tone } from "./
 import { useAppInfo } from "./hooks/useAppInfo";
 import { useOperation } from "./hooks/useOperation";
 import { useSurvey } from "./hooks/useSurvey";
+import { useUiScale } from "./hooks/useUiScale";
 import { useUpdateCheck } from "./hooks/useUpdateCheck";
 import { useWorkspace } from "./hooks/useWorkspace";
 import { AppShell } from "./layouts/AppShell";
@@ -110,6 +111,12 @@ export function App() {
     },
     [scheduleToastTimer],
   );
+
+  const notifyScale = useCallback(
+    (message: string) => pushToast(message, "neutral"),
+    [pushToast],
+  );
+  const uiScale = useUiScale(notifyScale);
 
   const handleToastPauseChange = useCallback(
     (id: string, paused: boolean) => {
@@ -428,6 +435,7 @@ export function App() {
           previewAssets={ws.previewAssets}
           updateInfo={upd.info}
           showSurveyDot={showSurveyDot}
+          uiScale={uiScale}
           busy={op.busy}
           progress={op.progress}
           statusMessage={op.message}
@@ -466,6 +474,7 @@ export function App() {
           compatStatuses={ws.compatStatuses}
           updateInfo={upd.info}
           showSurveyDot={showSurveyDot}
+          uiScale={uiScale}
           busy={op.busy}
           progress={op.progress}
           statusMessage={op.message}
@@ -525,9 +534,10 @@ export function App() {
           onOpenAbout={() => setAboutOpen(true)}
           showSurveyDot={showSurveyDot}
           onOpenSurvey={handleOpenSurvey}
+          uiScale={uiScale}
         >
           {op.lastError && (
-            <div className="mx-auto mb-4 max-w-5xl shrink-0">
+            <div className="tw-container mb-4 shrink-0">
               <Banner
                 tone="bad"
                 title="เกิดข้อผิดพลาดในการดำเนินการ"

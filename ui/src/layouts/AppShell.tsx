@@ -18,7 +18,9 @@ import {
   MedallionGlyph,
   UpdateBadgeButton,
 } from "../components/TopUtilityBar";
+import { UiScaleControl } from "../components/UiScaleControl";
 import { Button } from "../design/primitives";
+import type { UiScaleState } from "../hooks/useUiScale";
 import type {
   AppInfo,
   GameInfo,
@@ -79,6 +81,7 @@ interface Props {
   onOpenAbout: () => void;
   showSurveyDot: boolean;
   onOpenSurvey: () => void;
+  uiScale?: UiScaleState;
   children: ReactNode;
 }
 
@@ -112,6 +115,7 @@ export function AppShell({
   onOpenAbout,
   showSurveyDot,
   onOpenSurvey,
+  uiScale,
   children,
 }: Props) {
   const showApplyBar =
@@ -290,16 +294,25 @@ export function AppShell({
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* Compact Top Page Header */}
-        <header className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-6 py-2">
+        <header className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-[clamp(1.25rem,2.2dvw,2.5rem)] py-2">
           <h1 className="m-0 truncate text-lg font-semibold text-[var(--ink-primary)]">
             {PAGE_TITLES[activeTab]}
           </h1>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <UpdateBadgeButton
               updateInfo={updateInfo}
               onOpenUpdateDialog={onOpenUpdateDialog}
             />
+            {uiScale && (
+              <UiScaleControl
+                scale={uiScale.scale}
+                onSetScale={(next) => uiScale.setScale(next, true)}
+                onZoomIn={uiScale.zoomIn}
+                onZoomOut={uiScale.zoomOut}
+                onReset={uiScale.resetScale}
+              />
+            )}
             <GameTargetPill
               games={games}
               gamePath={gamePath}
@@ -315,8 +328,8 @@ export function AppShell({
         <main
           className={
             isFullHeightContent
-              ? "flex min-h-0 flex-1 flex-col overflow-hidden px-6 py-5"
-              : "min-h-0 flex-1 overflow-y-auto px-6 py-5"
+              ? "flex min-h-0 flex-1 flex-col overflow-hidden px-[clamp(1.25rem,2.2dvw,2.5rem)] py-5"
+              : "min-h-0 flex-1 overflow-y-auto px-[clamp(1.25rem,2.2dvw,2.5rem)] py-5"
           }
         >
           {children}
@@ -331,7 +344,7 @@ export function AppShell({
           />
         ) : (
           showApplyBar && (
-            <footer className="tw-slide-up shrink-0 border-t border-[var(--border-subtle)] bg-[var(--surface-panel)] px-6 py-3">
+            <footer className="tw-slide-up shrink-0 border-t border-[var(--border-subtle)] bg-[var(--surface-panel)] px-[clamp(1.25rem,2.2dvw,2.5rem)] py-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2.5 text-helper">
                   <span

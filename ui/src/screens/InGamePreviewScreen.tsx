@@ -454,7 +454,7 @@ export function InGamePreviewScreen({
       className={
         fullscreen
           ? "fixed inset-0 z-50 flex flex-col gap-3 overflow-y-auto bg-[var(--surface-canvas)] p-5"
-          : "w-full space-y-3.5"
+          : "tw-container-studio space-y-3.5"
       }
     >
       {/* Top 6-Scene Switcher */}
@@ -607,8 +607,8 @@ export function InGamePreviewScreen({
             className="relative mx-auto w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface-sunken)]"
             style={{
               maxWidth: fullscreen
-                ? "calc((100vh - 170px) * 16 / 9)"
-                : "calc((100vh - 240px) * 16 / 9)",
+                ? "calc((100dvh - 10.5rem) * 16 / 9)"
+                : "calc((100dvh - 15rem) * 16 / 9)",
             }}
           >
             <canvas
@@ -693,7 +693,7 @@ export function InGamePreviewScreen({
 
         {/* Right: Live Customization Controls (hidden in fullscreen) */}
         {!fullscreen && (
-          <div className="w-full shrink-0 space-y-3.5 min-[960px]:w-[296px] xl:w-[320px]">
+          <div className="w-full shrink-0 space-y-3.5 min-[960px]:w-[20.5rem] xl:w-[23.5rem]">
             <Panel title="ปรับค่าจำลองสด ๆ" subtitle="ทุกค่าเชื่อมกับหน้าซับและฟอนต์ทันที">
               <div className="space-y-3.5">
                 <Select

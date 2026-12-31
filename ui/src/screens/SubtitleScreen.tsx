@@ -94,14 +94,14 @@ export function SubtitleScreen({
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-3.5">
+    <div className="tw-container space-y-3.5">
       <div
         key={previewFlashTick}
         className={`overflow-hidden rounded-[var(--radius-panel)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] [box-shadow:var(--highlight-top)] ${
           previewFlashTick > 0 ? "tw-pulse-once" : ""
         }`}
       >
-        <canvas ref={canvasRef} className="block h-[100px] w-full" />
+        <canvas ref={canvasRef} className="block h-[clamp(7rem,11dvh,9.5rem)] w-full" />
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--surface-panel)] px-4 py-2">
           <div className="min-w-0">
             <div className="text-helper font-medium text-[var(--ink-primary)]">

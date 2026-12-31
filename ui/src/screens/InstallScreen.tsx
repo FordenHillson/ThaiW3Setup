@@ -275,7 +275,7 @@ export function InstallScreen({
     ) ?? null;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-3.5">
+    <div className="tw-container space-y-3.5">
       {currentGame.notes.map((note, idx) => (
         <Banner key={idx} tone="warn" title="ตรวจพบโฟลเดอร์ค้างในเกม">
           {note}
@@ -336,7 +336,7 @@ export function InstallScreen({
       {/* Hero Live Subtitle Preview */}
       <div className="overflow-hidden rounded-[var(--radius-panel)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] [box-shadow:var(--highlight-top)]">
         <div className="relative">
-          <canvas ref={canvasRef} className="block h-[116px] w-full" />
+          <canvas ref={canvasRef} className="block h-[clamp(7.5rem,12dvh,10.5rem)] w-full" />
           <div className="absolute right-3 top-3">
             <Button
               size="sm"

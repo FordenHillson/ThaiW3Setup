@@ -45,7 +45,7 @@ export function TranslationCompatScreen({
 
   return (
     <div className="space-y-4">
-      <div className="mx-auto max-w-5xl">
+      <div className="tw-container">
         <SegmentedTabs
           ariaLabel="หมวดคำแปลและแพตช์ใช้ร่วม"
           value={subTab}
