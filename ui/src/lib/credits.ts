@@ -53,6 +53,11 @@ export const RESOURCE_CREDITS: ResourceCredit[] = [
         label: "CD PROJEKT RED Press Center",
         url: "https://press.cdprojektred.com/160/848",
       },
+      " และ Key Art จาก ",
+      {
+        label: "Steam Store",
+        url: "https://store.steampowered.com/app/292030/",
+      },
     ],
   },
   {

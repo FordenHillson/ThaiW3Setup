@@ -607,8 +607,8 @@ export function InGamePreviewScreen({
             className="relative mx-auto w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface-sunken)]"
             style={{
               maxWidth: fullscreen
-                ? "calc((100dvh - 10.5rem) * 16 / 9)"
-                : "calc((100dvh - 15rem) * 16 / 9)",
+                ? "max(24rem, calc((100dvh - 11.5rem) * 16 / 9))"
+                : "max(24rem, calc((100dvh - 23.5rem) * 16 / 9))",
             }}
           >
             <canvas

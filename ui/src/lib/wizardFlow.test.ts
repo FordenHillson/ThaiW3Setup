@@ -4,9 +4,11 @@ import type { GameInfo, InstallOptions } from "./types";
 import {
   applyFontPreset,
   applyProperNamePreset,
+  applyProperNameTabChoice,
   applySingleFont,
   buildWizardSummaryItems,
   detectProperNamePreset,
+  formatProperNameSummary,
   getInitialWizardStep,
   needsGameSelectionStep,
 } from "./wizardFlow";
@@ -106,7 +108,7 @@ describe("wizardFlow", () => {
     ).toBe(true);
   });
 
-  it("applies and detects proper name presets without modifying non-name sheets", () => {
+  it("applies and detects proper name presets and custom per-category overrides", () => {
     const base = makeOptions();
     expect(detectProperNamePreset(base)).toBe("double");
 
@@ -119,6 +121,13 @@ describe("wizardFlow", () => {
     expect(detectProperNamePreset(engOpts)).toBe("english");
     expect(engOpts.inline_names).toBe(false);
     expect(engOpts.custom_sheets.find((s) => s.sheet_id === "other-sheet")?.enabled).toBe(true);
+
+    const mixedOpts = {
+      ...base,
+      ...applyProperNameTabChoice(base, "ชื่อเมือง", "english"),
+    };
+    expect(detectProperNamePreset(mixedOpts)).toBe("custom");
+    expect(formatProperNameSummary(mixedOpts)).toBe("กำหนดเอง (1/2 หมวด)");
   });
 
   it("applies font mix presets and single fonts cleanly", () => {

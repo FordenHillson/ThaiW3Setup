@@ -621,6 +621,40 @@ select.tw-select::-ms-expand {
   box-shadow: var(--highlight-top), 0 18px 40px rgba(0, 0, 0, 0.65);
 }
 
+/* Subtle ambient panoramic Witcher 3 bottom backdrop (transparent at top, low contrast so foreground cards lead) */
+.tw-bottom-hero-backdrop {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: clamp(13rem, 34dvh, 24rem);
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.12) 34%,
+    rgba(0, 0, 0, 0.52) 74%,
+    rgba(0, 0, 0, 0.9) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.12) 34%,
+    rgba(0, 0, 0, 0.52) 74%,
+    rgba(0, 0, 0, 0.9) 100%
+  );
+}
+
+.tw-bottom-hero-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  opacity: 0.2;
+  filter: brightness(0.66) saturate(0.72);
+}
+
 .tw-choice-card:hover:not(:disabled) {
   border-color: rgba(212, 162, 56, 0.7);
   transform: translateY(-2px);

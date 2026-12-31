@@ -1,4 +1,5 @@
 import { Archive, ArrowRight, RefreshCw, Sparkles } from "lucide-react";
+import { AmbientBottomBackdrop } from "../components/AmbientBottomBackdrop";
 import { OperationFooterBar } from "../components/OperationFooterBar";
 import { TopUtilityBar } from "../components/TopUtilityBar";
 import { Banner, Button, ImageChoiceCard } from "../design/primitives";
@@ -98,8 +99,10 @@ export function LandingScreen({
         onOpenAbout={onOpenAbout}
       />
 
-      <main className="min-h-0 flex-1 overflow-y-auto px-[clamp(1.25rem,3dvw,3rem)] py-6">
-        <div className="tw-container flex min-h-full flex-col justify-center">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+        <AmbientBottomBackdrop />
+        <main className="relative z-10 min-h-0 flex-1 overflow-y-auto px-[clamp(1.25rem,3dvw,3rem)] py-6">
+          <div className="tw-container flex min-h-full flex-col justify-center">
           {lastError && (
             <div className="mb-4">
               <Banner
@@ -179,8 +182,8 @@ export function LandingScreen({
               disabled={busy}
               onClick={onStartEasy}
               trailing={
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--accent-primary)] text-[var(--accent-ink)] transition-transform duration-[var(--motion-fast)] group-hover:translate-x-1">
-                  <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--accent-primary)] leading-none text-[var(--accent-ink)] transition-transform duration-[var(--motion-fast)] group-hover:translate-x-1">
+                  <ArrowRight className="block h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
                 </span>
               }
             />
@@ -193,14 +196,15 @@ export function LandingScreen({
               disabled={busy}
               onClick={onEnterAdvance}
               trailing={
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface-sunken)]/70 text-[var(--ink-primary)] transition-all duration-[var(--motion-fast)] group-hover:translate-x-1 group-hover:border-[var(--accent-primary)] group-hover:text-[var(--accent-primary)]">
-                  <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[var(--border-strong)] bg-[var(--surface-sunken)]/70 leading-none text-[var(--ink-primary)] transition-all duration-[var(--motion-fast)] group-hover:translate-x-1 group-hover:border-[var(--accent-primary)] group-hover:text-[var(--accent-primary)]">
+                  <ArrowRight className="block h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
                 </span>
               }
             />
           </div>
         </div>
       </main>
+      </div>
 
       {busy && (
         <OperationFooterBar

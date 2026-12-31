@@ -67,9 +67,9 @@ export function ImageChoiceCard({
           {selected && (
             <span
               aria-label="เลือกอยู่"
-              className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent-primary)] text-[var(--accent-ink)]"
+              className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--accent-primary)] leading-none text-[var(--accent-ink)]"
             >
-              <Check className="h-3.5 w-3.5" strokeWidth={2.2} />
+              <Check className="block h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
             </span>
           )}
         </div>

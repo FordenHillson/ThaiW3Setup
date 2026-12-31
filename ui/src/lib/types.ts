@@ -376,7 +376,7 @@ export type WizardStepId =
   | "hud_extras"
   | "summary";
 
-export type ProperNamePreset = "double" | "thai" | "english";
+export type ProperNamePreset = "double" | "thai" | "english" | "custom";
 
 export type SurveyChoice = "community_manual" | "ai_day1";
 

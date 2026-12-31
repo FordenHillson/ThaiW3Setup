@@ -188,4 +188,21 @@ describe("App redesigned setup flows", () => {
       expect(document.documentElement.style.getPropertyValue("--ui-scale")).toBe("1");
     });
   });
+
+  it("lets users customize proper names per category with live sentence examples in Step 2", async () => {
+    await mockIpc.markSurveySeen();
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole("button", { name: /ตั้งค่าแบบง่าย/ }));
+    fireEvent.click(screen.getByRole("button", { name: /ไทยอย่างเดียว/ }));
+
+    // Step 2 shows example sentences on preset cards + horizontal custom option
+    expect(screen.getByText(/Geralt ออกล่า Griffin แถว White Orchard/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /ปรับแต่งเอง · เลือกส่วนที่จะแปลแยกแต่ละหมวด/ }));
+
+    expect(screen.getByText("เลือกคำแปลชื่อเฉพาะแต่ละหมวด")).toBeTruthy();
+    const townGroup = screen.getByRole("radiogroup", { name: "รูปแบบคำแปล ชื่อเมือง" });
+    fireEvent.click(within(townGroup).getByRole("radio", { name: "อังกฤษเดิม" }));
+    expect(screen.getByText(/ออกเดินทางไปยัง White Orchard ก่อนค่ำ/)).toBeTruthy();
+  });
 });

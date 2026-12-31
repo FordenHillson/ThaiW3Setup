@@ -49,15 +49,21 @@ export function detectProperNamePreset(opts: InstallOptions): ProperNamePreset {
   }
   const enabledSheets = nameSheets.filter((s) => s.enabled);
   if (enabledSheets.length === 0) {
-    return "english";
+    return opts.inline_names ? "custom" : "english";
+  }
+  if (enabledSheets.length !== nameSheets.length) {
+    return "custom";
   }
   const allThai = enabledSheets.every((s) => s.name_mode === "thai");
-  return allThai ? "thai" : "double";
+  const allDouble = enabledSheets.every((s) => s.name_mode !== "thai");
+  if (allThai && opts.inline_names) return "thai";
+  if (allDouble && opts.inline_names) return "double";
+  return "custom";
 }
 
 export function applyProperNamePreset(
   opts: InstallOptions,
-  preset: ProperNamePreset,
+  preset: Exclude<ProperNamePreset, "custom">,
 ): Partial<InstallOptions> {
   if (preset === "english") {
     return {
@@ -73,6 +79,20 @@ export function applyProperNamePreset(
     custom_sheets: opts.custom_sheets.map((s) =>
       isCommunityNameTab(s) ? { ...s, enabled: true, name_mode: mode } : s,
     ),
+  };
+}
+
+export function applyProperNameTabChoice(
+  opts: InstallOptions,
+  tabName: string,
+  choice: "double" | "thai" | "english",
+): Partial<InstallOptions> {
+  return {
+    custom_sheets: opts.custom_sheets.map((s) => {
+      if (!isCommunityNameTab(s) || s.tab !== tabName) return s;
+      if (choice === "english") return { ...s, enabled: false };
+      return { ...s, enabled: true, name_mode: choice };
+    }),
   };
 }
 
@@ -107,6 +127,13 @@ export function formatProperNameSummary(opts: InstallOptions): string {
   const preset = detectProperNamePreset(opts);
   if (preset === "thai") return "ไทยล้วน";
   if (preset === "english") return "อังกฤษเดิม";
+  if (preset === "custom") {
+    const nameSheets = opts.custom_sheets.filter(isCommunityNameTab);
+    const enabledCount = nameSheets.filter((s) => s.enabled).length;
+    return nameSheets.length > 0
+      ? `กำหนดเอง (${enabledCount}/${nameSheets.length} หมวด)`
+      : "กำหนดเอง";
+  }
   return opts.inline_names ? "2 ภาษา · แปลในประโยค" : "2 ภาษา";
 }
 

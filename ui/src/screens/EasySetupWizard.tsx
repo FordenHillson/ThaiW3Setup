@@ -3,6 +3,7 @@ import {
   Archive,
   ArrowLeft,
   ArrowRight,
+  Check,
   Download,
   FastForward,
   FolderOpen,
@@ -10,8 +11,10 @@ import {
   Loader2,
   MoreHorizontal,
   RefreshCw,
+  SlidersHorizontal,
   Trash2,
 } from "lucide-react";
+import { AmbientBottomBackdrop } from "../components/AmbientBottomBackdrop";
 import { LanguageSlotSelector } from "../components/LanguageSlotSelector";
 import { OperationFooterBar } from "../components/OperationFooterBar";
 import { TopUtilityBar } from "../components/TopUtilityBar";
@@ -37,11 +40,18 @@ import {
   FONT_MIX_PRESETS,
   matchesFontMixPreset,
 } from "../lib/fontMix";
-import { DEFAULT_SUBTITLE_STYLE_OPTIONS } from "../lib/optionsDiff";
+import { DEFAULT_SUBTITLE_STYLE_OPTIONS, isCommunityNameTab } from "../lib/optionsDiff";
+import {
+  getCategoryProperNameExample,
+  getProperNameSheetChoice,
+  INLINE_NAME_TABS,
+  type ProperNameChoice,
+} from "../lib/properNameExamples";
 import { resolveWizardArt } from "../lib/wizardArt";
 import {
   applyFontPreset,
   applyProperNamePreset,
+  applyProperNameTabChoice,
   applySingleFont,
   buildWizardSummaryItems,
   CORE_WIZARD_STEPS,
@@ -61,7 +71,6 @@ import type {
   InstallStatus,
   PatchStatusDto,
   PreviewAssetsMeta,
-  ProperNamePreset,
   UpdateCheckInfo,
   WizardStepId,
 } from "../lib/types";
@@ -148,12 +157,23 @@ export function EasySetupWizard({
   const [step, setStep] = useState<WizardStepId>(() =>
     getInitialWizardStep(currentGame, games),
   );
-  const [subMode, setSubMode] = useState<{ font: boolean; style: boolean; hud: boolean }>({
+  const [subMode, setSubMode] = useState<{
+    names: boolean;
+    font: boolean;
+    style: boolean;
+    hud: boolean;
+  }>({
+    names: false,
     font: false,
     style: false,
     hud: false,
   });
   const [fontPreviewSlot, setFontPreviewSlot] = useState<FontPreviewSlot>("dialog");
+
+  const nameSheets = useMemo(
+    () => options.custom_sheets.filter(isCommunityNameTab),
+    [options.custom_sheets],
+  );
 
   const fontCanvasRef = useRef<HTMLCanvasElement>(null);
   const styleCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -277,12 +297,17 @@ export function EasySetupWizard({
 
   const goToStep = (next: WizardStepId, openSub = false) => {
     setStep(next);
+    if (next === "proper_names") setSubMode((prev) => ({ ...prev, names: openSub }));
     if (next === "font") setSubMode((prev) => ({ ...prev, font: openSub }));
     if (next === "subtitle_style") setSubMode((prev) => ({ ...prev, style: openSub }));
     if (next === "hud_extras") setSubMode((prev) => ({ ...prev, hud: openSub }));
   };
 
   const goBack = () => {
+    if (step === "proper_names" && subMode.names) {
+      setSubMode((prev) => ({ ...prev, names: false }));
+      return;
+    }
     if (step === "font" && subMode.font) {
       setSubMode((prev) => ({ ...prev, font: false }));
       return;
@@ -435,7 +460,7 @@ export function EasySetupWizard({
                   }`}
                 >
                   <span
-                    className={`inline-flex h-4 w-4 items-center justify-center rounded-full font-mono text-[11px] ${
+                    className={`grid h-5 w-5 shrink-0 place-items-center rounded-full font-mono text-[0.7rem] leading-none tabular-nums ${
                       isCurrent
                         ? "bg-[var(--accent-primary)] font-bold text-[var(--accent-ink)]"
                         : isDone
@@ -443,7 +468,11 @@ export function EasySetupWizard({
                         : "bg-[var(--surface-elevated)] text-[var(--ink-muted)]"
                     }`}
                   >
-                    {isDone ? "✓" : s.number}
+                    {isDone ? (
+                      <Check className="block h-3 w-3 shrink-0" strokeWidth={2.75} aria-hidden="true" />
+                    ) : (
+                      s.number
+                    )}
                   </span>
                   <span>{s.shortLabel}</span>
                 </button>
@@ -471,8 +500,16 @@ export function EasySetupWizard({
         )}
       </div>
 
-      {/* Main Wizard Canvas */}
-      <main className="min-h-0 flex-1 overflow-y-auto px-[clamp(1.25rem,2.5dvw,2.75rem)] py-[clamp(1.25rem,2dvh,2rem)]">
+      {/* Main Wizard Canvas + Ambient Bottom Backdrop */}
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+        {!(step === "hud_extras" && subMode.hud) && <AmbientBottomBackdrop />}
+        <main
+          className={`relative z-10 min-h-0 flex-1 overflow-y-auto px-[clamp(1.25rem,2.5dvw,2.75rem)] ${
+            step === "hud_extras" && subMode.hud
+              ? "py-3"
+              : "py-[clamp(1.25rem,2dvh,2rem)]"
+          }`}
+        >
         {lastError && (
           <div className="tw-container mb-4">
             <Banner
@@ -654,9 +691,9 @@ export function EasySetupWizard({
           </div>
         )}
 
-        {/* STEP 2: Proper Names */}
-        {step === "proper_names" && (
-          <div className="tw-screen-enter tw-container space-y-5">
+        {/* STEP 2: Proper Names (Preset Cards + Horizontal Custom Option -> Per-Category Sub-view) */}
+        {step === "proper_names" && !subMode.names && (
+          <div className="tw-screen-enter tw-container space-y-4">
             <h1 className="m-0 text-lg font-semibold text-[var(--ink-primary)]">
               ชื่อตัวละคร เมือง และมอนสเตอร์
             </h1>
@@ -665,28 +702,31 @@ export function EasySetupWizard({
               {(
                 [
                   {
-                    preset: "double" as ProperNamePreset,
+                    preset: "double" as const,
                     slot: "step2_names_double" as const,
                     badge: "แนะนำ",
-                    sample: "Griffin (กริฟฟิน)",
+                    sampleBadge: "Griffin (กริฟฟิน)",
+                    sampleSentence: "“เกรอลท์ออกล่ากริฟฟินแถวไวท์ออร์ชาร์ด”",
                     title: "2 ภาษา",
-                    subtitle: "อังกฤษ (ไทย) + แปลชื่อในประโยค",
+                    subtitle: "เมนู อังกฤษ (ไทย) · แปลชื่อในประโยค",
                   },
                   {
-                    preset: "thai" as ProperNamePreset,
+                    preset: "thai" as const,
                     slot: "step2_names_thai" as const,
                     badge: undefined,
-                    sample: "กริฟฟิน · ไวท์ออร์ชาร์ด",
+                    sampleBadge: "กริฟฟิน · ไวท์ออร์ชาร์ด",
+                    sampleSentence: "“เกรอลท์ออกล่ากริฟฟินแถวไวท์ออร์ชาร์ด”",
                     title: "ไทยล้วน",
-                    subtitle: "แปลทุกชื่อเป็นภาษาไทย",
+                    subtitle: "แปลทุกชื่อและในประโยคเป็นไทย",
                   },
                   {
-                    preset: "english" as ProperNamePreset,
+                    preset: "english" as const,
                     slot: "step2_names_en" as const,
                     badge: undefined,
-                    sample: "Griffin · White Orchard",
+                    sampleBadge: "Griffin · White Orchard",
+                    sampleSentence: "“Geralt ออกล่า Griffin แถว White Orchard”",
                     title: "อังกฤษเดิม",
-                    subtitle: "คงชื่อต้นฉบับทั้งหมด",
+                    subtitle: "คงชื่อต้นฉบับภาษาอังกฤษทั้งหมด",
                   },
                 ] as const
               ).map((card) => (
@@ -697,11 +737,16 @@ export function EasySetupWizard({
                   selected={currentNamePreset === card.preset}
                   title={card.title}
                   subtitle={card.subtitle}
-                  minHeightClass="min-h-[clamp(18.5rem,38dvh,28rem)]"
+                  minHeightClass="min-h-[clamp(18rem,36dvh,26rem)]"
                   previewSlot={
-                    <span className="inline-block rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface-sunken)]/80 px-3 py-1.5 text-sm font-medium text-[var(--accent-primary)]">
-                      {card.sample}
-                    </span>
+                    <div className="space-y-2 px-1">
+                      <span className="inline-block rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface-sunken)]/85 px-3 py-1 text-xs font-semibold text-[var(--accent-primary)]">
+                        {card.sampleBadge}
+                      </span>
+                      <div className="tw-sub-stroke text-sm font-medium leading-snug text-[var(--ink-primary)]">
+                        {card.sampleSentence}
+                      </div>
+                    </div>
                   }
                   onClick={() => {
                     onUpdateOptions(applyProperNamePreset(options, card.preset));
@@ -709,6 +754,153 @@ export function EasySetupWizard({
                   }}
                 />
               ))}
+            </div>
+
+            {/* Full-width horizontal custom proper-name selector trigger */}
+            {nameSheets.length > 0 && (
+              <button
+                type="button"
+                data-selected={currentNamePreset === "custom" ? "true" : undefined}
+                onClick={() => setSubMode((prev) => ({ ...prev, names: true }))}
+                className={`group flex w-full items-center justify-between gap-4 rounded-[var(--radius-panel)] border px-5 py-4 text-left transition-all duration-[var(--motion-fast)] cursor-pointer ${
+                  currentNamePreset === "custom"
+                    ? "border-[var(--accent-primary)] bg-[var(--accent-tint)] [box-shadow:var(--highlight-top)]"
+                    : "border-[var(--border-strong)] bg-[var(--surface-panel)]/95 hover:border-[var(--accent-primary)]/60 hover:bg-[var(--surface-elevated)] [box-shadow:var(--highlight-top)]"
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <span
+                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border leading-none ${
+                      currentNamePreset === "custom"
+                        ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-ink)]"
+                        : "border-[var(--border-strong)] bg-[var(--surface-sunken)] text-[var(--accent-primary)]"
+                    }`}
+                  >
+                    <SlidersHorizontal className="block h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-[var(--ink-primary)]">
+                        ปรับแต่งเอง · เลือกส่วนที่จะแปลแยกแต่ละหมวด
+                      </span>
+                      {currentNamePreset === "custom" && (
+                        <Badge tone="accent">กำลังใช้ค่ากำหนดเอง</Badge>
+                      )}
+                    </div>
+                    <div className="mt-0.5 text-xs text-[var(--ink-secondary)]">
+                      เลือกได้แยกทีละหมวด (ตัวละคร เมือง เควส สกิล มอนสเตอร์ ไอเทม เกวนต์) พร้อมตัวอย่างประโยคจริง
+                    </div>
+                  </div>
+                </div>
+                <ArrowRight
+                  className="h-5 w-5 shrink-0 text-[var(--ink-secondary)] transition-all duration-[var(--motion-fast)] group-hover:translate-x-1 group-hover:text-[var(--accent-primary)]"
+                  strokeWidth={1.7}
+                  aria-hidden="true"
+                />
+              </button>
+            )}
+          </div>
+        )}
+
+        {step === "proper_names" && subMode.names && (
+          <div className="tw-screen-enter tw-container space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h1 className="m-0 text-lg font-semibold text-[var(--ink-primary)]">
+                เลือกคำแปลชื่อเฉพาะแต่ละหมวด
+              </h1>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setSubMode((prev) => ({ ...prev, names: false }))}
+                >
+                  <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
+                  กลับ
+                </Button>
+                <Button size="sm" variant="primary" onClick={() => goToStep("font")}>
+                  ถัดไป
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.6} />
+                </Button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-panel)] border border-[var(--border-subtle)] bg-[var(--surface-panel)] px-4 py-2.5 [box-shadow:var(--highlight-top)]">
+              <Switch
+                checked={options.inline_names}
+                disabled={busy}
+                onChange={(v) => onUpdateOptions({ inline_names: v })}
+                label="แปลชื่อตัวละคร เมือง และมอนสเตอร์ในประโยคสนทนาด้วย"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {nameSheets.map((sheet) => {
+                const tabName = sheet.tab || sheet.name;
+                const choice = getProperNameSheetChoice(sheet);
+                const example = getCategoryProperNameExample(tabName, choice, options.inline_names);
+                const showInlineTag =
+                  options.inline_names && choice !== "english" && INLINE_NAME_TABS.has(tabName);
+
+                return (
+                  <div
+                    key={`${sheet.sheet_id}#${tabName}`}
+                    className="flex flex-col justify-between gap-3 rounded-[var(--radius-panel)] border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-4 [box-shadow:var(--highlight-top)]"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-[var(--ink-primary)]">
+                          {tabName}
+                        </span>
+                        {showInlineTag && <Badge tone="ok">ในประโยค</Badge>}
+                      </div>
+
+                      <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] px-3 py-2.5">
+                        <div className="text-xs font-medium text-[var(--accent-primary)]">
+                          {example.badge}
+                        </div>
+                        <div className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                          {example.sentence}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div
+                      role="radiogroup"
+                      aria-label={`รูปแบบคำแปล ${tabName}`}
+                      className="grid grid-cols-3 gap-1.5"
+                    >
+                      {(
+                        [
+                          { id: "double", label: "2 ภาษา" },
+                          { id: "thai", label: "ไทยล้วน" },
+                          { id: "english", label: "อังกฤษเดิม" },
+                        ] as { id: ProperNameChoice; label: string }[]
+                      ).map((opt) => {
+                        const active = choice === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            disabled={busy}
+                            onClick={() =>
+                              onUpdateOptions(applyProperNameTabChoice(options, tabName, opt.id))
+                            }
+                            className={`rounded-[var(--radius-control)] border px-2 py-1.5 text-center text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 ${
+                              active
+                                ? "border-[var(--accent-primary)] bg-[var(--accent-tint)] text-[var(--accent-primary)]"
+                                : "border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
@@ -1052,7 +1244,7 @@ export function EasySetupWizard({
         )}
 
         {step === "hud_extras" && subMode.hud && (
-          <div className="tw-screen-enter tw-container-studio space-y-4">
+          <div className="tw-screen-enter tw-container-studio space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h1 className="m-0 text-lg font-semibold text-[var(--ink-primary)]">
                 ตำแหน่ง HUD และส่วนเสริม
@@ -1073,34 +1265,33 @@ export function EasySetupWizard({
               </div>
             </div>
 
-            <Panel>
-              <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-[var(--radius-panel)] border border-[var(--border-subtle)] bg-[var(--surface-panel)] px-4 py-2.5 [box-shadow:var(--highlight-top)]">
+              <div className="min-w-[16rem] flex-1">
                 <Switch
                   checked={options.storybook}
                   disabled={busy}
                   onChange={(v) => onUpdateOptions({ storybook: v })}
                   label="ซับคัตซีน Storybook ภาษาไทย"
                 />
-                {detectedCompat.map((cs) => {
-                  const mod = compatMods.find((m) => m.key === cs.key);
-                  const enabled = options.compat.includes(cs.key);
-                  return (
-                    <div
-                      key={cs.key}
-                      className="border-t border-[var(--border-subtle)] pt-3"
-                    >
-                      <Switch
-                        checked={enabled}
-                        disabled={busy}
-                        onChange={(v) => toggleCompat(cs.key, v)}
-                        label={`แพตช์ใช้ร่วม ${mod?.label ?? cs.label}`}
-                        description={cs.shortText}
-                      />
-                    </div>
-                  );
-                })}
               </div>
-            </Panel>
+              {detectedCompat.map((cs) => {
+                const mod = compatMods.find((m) => m.key === cs.key);
+                const enabled = options.compat.includes(cs.key);
+                return (
+                  <div
+                    key={cs.key}
+                    className="min-w-[16rem] flex-1 border-t border-[var(--border-subtle)] pt-2 md:border-t-0 md:border-l md:pl-6 md:pt-0"
+                  >
+                    <Switch
+                      checked={enabled}
+                      disabled={busy}
+                      onChange={(v) => toggleCompat(cs.key, v)}
+                      label={`แพตช์ใช้ร่วม ${mod?.label ?? cs.label}`}
+                    />
+                  </div>
+                );
+              })}
+            </div>
 
             <HudLayoutScreen
               options={options}
@@ -1201,7 +1392,15 @@ export function EasySetupWizard({
                 <button
                   key={item.stepId}
                   type="button"
-                  onClick={() => goToStep(item.stepId, item.stepId === "font" || item.stepId === "subtitle_style" || item.stepId === "hud_extras")}
+                  onClick={() =>
+                    goToStep(
+                      item.stepId,
+                      item.stepId === "font" ||
+                        item.stepId === "subtitle_style" ||
+                        item.stepId === "hud_extras" ||
+                        (item.stepId === "proper_names" && currentNamePreset === "custom"),
+                    )
+                  }
                   className="group flex items-center justify-between gap-2 rounded-[var(--radius-panel)] border border-[var(--border-subtle)] bg-[var(--surface-panel)] px-4 py-3 text-left transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-elevated)] cursor-pointer"
                 >
                   <div className="min-w-0">
@@ -1229,7 +1428,8 @@ export function EasySetupWizard({
             </div>
           </div>
         )}
-      </main>
+        </main>
+      </div>
 
       {/* Footer: Operation progress if busy, otherwise minimal Back / Next */}
       {busy ? (
@@ -1242,7 +1442,7 @@ export function EasySetupWizard({
         <footer className="flex shrink-0 items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--surface-sunken)] px-[clamp(1.25rem,2.2dvw,2.5rem)] py-2.5">
           <Button variant="ghost" size="sm" onClick={goBack}>
             <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
-            {currentStepIdx === 0 && !subMode.font && !subMode.style && !subMode.hud
+            {currentStepIdx === 0 && !subMode.names && !subMode.font && !subMode.style && !subMode.hud
               ? "หน้าแรก"
               : "ย้อนกลับ"}
           </Button>

@@ -636,10 +636,10 @@ export function HudLayoutScreen({
             className="mx-auto w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface-sunken)]"
             style={{
               maxWidth: fullscreen
-                ? "calc((100dvh - 9.5rem) * 16 / 9)"
+                ? "max(24rem, calc((100dvh - 10.5rem) * 16 / 9))"
                 : embedded
-                ? "calc((100dvh - 20.5rem) * 16 / 9)"
-                : "calc((100dvh - 13.5rem) * 16 / 9)",
+                ? "max(24rem, calc((100dvh - 28rem) * 16 / 9))"
+                : "max(24rem, calc((100dvh - 17.5rem) * 16 / 9))",
             }}
           >
             <canvas
@@ -693,7 +693,7 @@ export function HudLayoutScreen({
             subtitle="เลือกชั้นที่ต้องการปรับละเอียด"
             className="w-full shrink-0 min-[900px]:w-[21rem] xl:w-[24rem]"
           >
-            <div className="space-y-4">
+            <div className="space-y-3">
               {/* 3-Row Vertical Layer List */}
               <div role="listbox" aria-label="รายการองค์ประกอบ HUD" className="space-y-1.5">
                 {LAYERS.map((layer) => {
@@ -719,7 +719,7 @@ export function HudLayoutScreen({
                       role="option"
                       aria-selected={active}
                       onClick={() => handleSelectLayer(layer.key)}
-                      className={`flex w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border px-3 py-2.5 text-left transition-colors duration-[var(--motion-fast)] cursor-pointer ${
+                      className={`flex w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border px-3 py-2 text-left transition-colors duration-[var(--motion-fast)] cursor-pointer ${
                         active
                           ? "border-[var(--accent-primary)]/70 bg-[var(--accent-tint)] [box-shadow:var(--highlight-top)]"
                           : "border-[var(--border-subtle)] bg-[var(--surface-elevated)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]"
@@ -751,7 +751,7 @@ export function HudLayoutScreen({
               </div>
 
               {/* Selected Layer Controls */}
-              <div className="border-t border-[var(--border-subtle)] pt-4 space-y-3.5">
+              <div className="border-t border-[var(--border-subtle)] pt-3 space-y-2.5">
                 <div>
                   <div className="text-sm font-medium text-[var(--ink-primary)]">
                     {activeMeta.label}
