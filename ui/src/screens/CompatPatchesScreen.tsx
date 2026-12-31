@@ -57,8 +57,8 @@ export function CompatPatchesScreen({
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
-      <Banner tone="neutral" title="ใช้ร่วมกับม็อดปรับหน้าตาเกมอื่น (UI Mods)">
-        แพตช์ใช้ร่วมช่วยแปลข้อความ ใส่อักษรไทยลงในฟอนต์ และจัดบรรทัดหน้าเมนูของม็อดอื่น เปิดสวิตช์เฉพาะม็อดที่คุณใช้งานแล้วกดติดตั้งหรืออัปเดต
+      <Banner tone="neutral" title="แพตช์ใช้ร่วมสำหรับม็อดปรับหน้าตาเกม (UI Mods)">
+        รองรับแบบแยก pack และ <code className="font-mono text-xs text-[var(--ink-primary)]">mod0InkAndIron_*</code> อัตโนมัติ โดยข้ามส่วนแผนที่/ภาพที่ไม่กระทบภาษาไทย
       </Banner>
 
       {compatMods.map((mod) => {
@@ -68,14 +68,17 @@ export function CompatPatchesScreen({
         const steps = mode === "manager" ? mod.managerSteps : mod.directSteps;
         const activeStep = mode === "manager" ? status?.activeManagerStep : status?.activeDirectStep;
         const sourcePath = options.compat_sources[mod.key] || "";
+        const patchableParts = status?.parts ?? [];
+        const ignoredParts = status?.ignoredParts ?? [];
+        const hasDetectedParts = patchableParts.length > 0 || ignoredParts.length > 0;
         const defaultExpanded =
-          enabled || status?.tone === "Warn" || status?.tone === "Bad";
+          status?.tone === "Bad" || status?.state === "priority" || status?.state === "disabled";
 
         return (
           <Panel
             key={mod.key}
             title={mod.label}
-            subtitle={`โฟลเดอร์แพตช์: ${mod.patch} · ไฟล์ซิป: ${mod.zipName}`}
+            subtitle={`โฟลเดอร์แพตช์: ${mod.patch} · ซิป: ${mod.zipName}`}
             actions={
               <>
                 {status ? (
@@ -92,18 +95,53 @@ export function CompatPatchesScreen({
                   title="เปิดหน้า Nexus Mods"
                 >
                   <ExternalLink className="h-4 w-4" strokeWidth={1.5} />
-                  Nexus Mods
+                  Nexus
                 </Button>
               </>
             }
           >
-            <div className="space-y-3">
+            <div className="space-y-3.5">
               <Switch
                 checked={enabled}
                 onChange={(v) => toggleCompat(mod.key, v)}
-                label={`ติดตั้งแพตช์ ${mod.label} ไปพร้อมภาษาไทย`}
+                label="แพตช์อัตโนมัติพร้อมภาษาไทย"
                 description={status?.message || `ยังไม่ได้เปิดใช้งานแพตช์ ${mod.label}`}
               />
+
+              {hasDetectedParts && (
+                <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-sunken)] px-3.5 py-3 text-xs">
+                  {patchableParts.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="mr-1 font-medium text-[var(--ink-secondary)]">
+                        แพตช์ ({patchableParts.length}):
+                      </span>
+                      {patchableParts.map((name) => (
+                        <span
+                          key={name}
+                          className="rounded-[var(--radius-tag)] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-2 py-0.5 font-mono text-xs text-[var(--ink-primary)]"
+                        >
+                          {name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {ignoredParts.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="mr-1 text-[var(--ink-muted)]">
+                        ไม่ต้องแพตช์ ({ignoredParts.length}):
+                      </span>
+                      {ignoredParts.map((name) => (
+                        <span
+                          key={name}
+                          className="rounded-[var(--radius-tag)] border border-[var(--border-subtle)] px-2 py-0.5 font-mono text-xs text-[var(--ink-muted)]"
+                        >
+                          {name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               <details
                 open={defaultExpanded}

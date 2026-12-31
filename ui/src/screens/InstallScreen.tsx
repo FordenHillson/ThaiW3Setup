@@ -293,6 +293,10 @@ export function InstallScreen({
   ];
 
   const primaryCompat = compatStatuses[0] ?? null;
+  const pendingAutoCompat =
+    compatStatuses.find(
+      (s) => s.state === "no_patch" || s.state === "stale" || s.state === "overlap",
+    ) ?? null;
 
   return (
     <div className="mx-auto max-w-5xl space-y-3.5">
@@ -306,6 +310,41 @@ export function InstallScreen({
         <Banner tone="warn" title="ตัวเกมมีการอัปเดตเวอร์ชัน">
           เวอร์ชันขณะติดตั้ง ({status.gameVersion || "ไม่ทราบ"}) ต่างจากปัจจุบัน ({currentGame.version || "?"}) กดอัปเดตการติดตั้งเพื่อรับข้อความใหม่ครบถ้วน
         </Banner>
+      )}
+
+      {pendingAutoCompat && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border px-4 py-2.5 text-xs ${
+            pendingAutoCompat.state === "no_patch"
+              ? "border-[var(--accent-primary)]/30 bg-[var(--accent-tint)]"
+              : "border-[var(--status-warn)]/30 bg-[var(--status-warn)]/10"
+          }`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              aria-hidden="true"
+              className={`h-2 w-2 shrink-0 rounded-full ${
+                pendingAutoCompat.state === "no_patch"
+                  ? "bg-[var(--accent-primary)]"
+                  : "bg-[var(--status-warn)]"
+              }`}
+            />
+            <span className="text-[var(--ink-primary)]">
+              {pendingAutoCompat.state === "no_patch" ? (
+                <>
+                  พบ <strong>{pendingAutoCompat.label.replace(" - UI HUD", "")}</strong> — จะแพตช์ให้อัตโนมัติตอนกดติดตั้ง
+                </>
+              ) : (
+                <>
+                  <strong>{pendingAutoCompat.label.replace(" - UI HUD", "")}</strong> มีการอัปเดต — กดอัปเดตเพื่อแพตช์ใหม่
+                </>
+              )}
+            </span>
+          </div>
+          <Button size="sm" variant="ghost" onClick={() => onNavigateTab("compat")}>
+            รายละเอียด
+          </Button>
+        </div>
       )}
 
       {conflictItems.length > 0 && (
@@ -572,7 +611,9 @@ export function InstallScreen({
                 <div className="text-sm font-medium text-[var(--ink-primary)]">แพตช์ใช้ร่วม</div>
                 <div className="mt-0.5 truncate text-xs text-[var(--ink-secondary)]">
                   {primaryCompat
-                    ? `พบ ${primaryCompat.label} · ${primaryCompat.shortText}`
+                    ? primaryCompat.state === "no_patch"
+                      ? `${primaryCompat.label.replace(" - UI HUD", "")} · พร้อมแพตช์อัตโนมัติ`
+                      : `${primaryCompat.label.replace(" - UI HUD", "")} · ${primaryCompat.shortText}`
                     : "สำหรับม็อด UI เสริม เช่น Ink & Iron"}
                 </div>
               </div>

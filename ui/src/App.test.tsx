@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { mockIpc } from "./mocks/mockIpc";
@@ -35,6 +35,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => null);
   cleanup();
 });
 
@@ -54,5 +56,30 @@ describe("App startup and survey popup", () => {
       },
       { timeout: 2500 },
     );
+  });
+
+  it("opens InstallPrecheckDialog on install click and enables inkandiron when confirmed", async () => {
+    await mockIpc.markSurveySeen();
+    const installSpy = vi.spyOn(mockIpc, "installMod");
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/จะแพตช์ให้อัตโนมัติตอนกดติดตั้ง/)).toBeTruthy();
+    });
+
+    const installBtn = screen.getByRole("button", { name: /อัปเดตคำแปลล่าสุด|ติดตั้งภาษาไทย/ });
+    fireEvent.click(installBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText("พบม็อด Ink and Iron")).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "ติดตั้งพร้อมแพตช์" }));
+
+    await waitFor(() => {
+      expect(installSpy).toHaveBeenCalledTimes(1);
+    });
+    expect(installSpy.mock.calls[0][0].compat).toContain("inkandiron");
   });
 });

@@ -152,7 +152,7 @@ export async function addCustomSheet(
 }
 
 export async function precheckInstallConflicts(opts: InstallOptions): Promise<InstallPrecheck> {
-  if (!isTauriRuntime()) return mockIpc.precheckInstallConflicts();
+  if (!isTauriRuntime()) return mockIpc.precheckInstallConflicts(opts);
   return invoke<InstallPrecheck>("precheck_install_conflicts", { opts });
 }
 

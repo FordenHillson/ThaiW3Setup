@@ -18,10 +18,11 @@ use thaiw3_core::compat::{compat_mods, CompatMod, PatchStatus, Step};
 use thaiw3_core::custom::{cached_stats, download_custom, parse_sheet_id};
 use thaiw3_core::game_detect::{find_games, identify, GameInfo};
 use thaiw3_core::installer::{
-    check_coverage as core_check_coverage, export as core_export,
+    auto_patch_candidates, check_coverage as core_check_coverage, export as core_export,
     export_patch_zip as core_export_patch_zip, export_zip as core_export_zip,
     foreign_thai_mods, install_cancellable, installed_patches_for_precheck, legacy_mods,
-    renamed_our_mods, status as core_status, uninstall as core_uninstall, InstallReport, Status,
+    renamed_our_mods, status as core_status, uninstall as core_uninstall, AutoPatchCandidate,
+    InstallReport, Status,
 };
 use thaiw3_core::options::{
     delete_profile as core_delete_profile, load_options as core_load_options,
@@ -161,6 +162,7 @@ pub struct PatchStatusDto {
     pub message: String,
     pub tone: &'static str,
     pub parts: Vec<String>,
+    pub ignored_parts: Vec<String>,
     pub ahead: Vec<String>,
     pub next_title: &'static str,
     pub next_body: String,
@@ -187,6 +189,7 @@ impl From<PatchStatus> for PatchStatusDto {
             message,
             tone,
             parts: ps.parts,
+            ignored_parts: ps.ignored_parts,
             ahead: ps.ahead,
             next_title,
             next_body,
@@ -279,6 +282,7 @@ pub struct InstallPrecheckDto {
     pub renamed_mods: Vec<String>,
     pub foreign_mods: Vec<String>,
     pub compat_conflicts: HashMap<String, Vec<String>>,
+    pub auto_patch_mods: Vec<AutoPatchCandidate>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -655,11 +659,13 @@ pub async fn precheck_install_conflicts(
             .filter_map(|p| p.file_name().map(|s| s.to_string_lossy().into_owned()))
             .collect();
         let compat_conflicts = installed_patches_for_precheck(&game, &opts.compat);
+        let auto_patch_mods = auto_patch_candidates(&game, &opts);
         InstallPrecheckDto {
             legacy_mods: legacy,
             renamed_mods: renamed,
             foreign_mods: foreign,
             compat_conflicts,
+            auto_patch_mods,
         }
     })
     .await
@@ -706,7 +712,11 @@ pub async fn install_mod(
         install_opts.thai_logo = false;
         let rep = install_cancellable(&install_opts, &progress, &mut confirm, force_download, &cancel)
             .map_err(|e| e.to_string())?;
-        let _ = core_save_options(&opts);
+        let mut saved_opts = opts.clone();
+        if saved_opts.compat != rep.compat {
+            saved_opts.compat = rep.compat.clone();
+        }
+        let _ = core_save_options(&saved_opts);
         Ok(rep)
     });
 

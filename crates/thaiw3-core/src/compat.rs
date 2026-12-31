@@ -13,14 +13,14 @@ use sha1::{Digest, Sha1};
 use thiserror::Error;
 use zip::ZipArchive;
 
-use crate::assets::{font_files, glyph_aliases, FONT_PATH};
+use crate::assets::{font_files, font_files_mixed, glyph_aliases, FONT_PATH};
 use crate::bundle::{iter_bundle, BundleError, BundleFile};
 use crate::compat_text::{
     apply_translator, ink_and_iron_texts, ink_and_iron_titles, GWENT_OPPONENT_NAME_DTY,
     GWENT_PLAYER_NAME_DTY, GWENT_SCORE_DTY, MARK_Y_FACTOR_TO,
 };
 use crate::logo::{load_logo, patch_menu, LogoError, MENU_FILES};
-use crate::mods_settings::{disabled, loses_to, ModSetting};
+use crate::mods_settings::{disabled, loses_to, rank, ModSetting};
 use crate::options::FontMix;
 use crate::panel_layout::{
     mix_face_for_panel, restyle_panel_with_font, LayoutError, PANELS, ROW_PANELS, STARTUP_PANELS,
@@ -28,7 +28,7 @@ use crate::panel_layout::{
 };
 use crate::progress::ProgressCallback;
 use crate::swf_font::{
-    alias_glyphs, embed_font_faces, merge_glyphs, FACE_BOOK, FACE_DIALOG, FACE_TITLE,
+    alias_glyphs, embed_font_faces, load_fonts, merge_glyphs, FACE_BOOK, FACE_DIALOG, FACE_TITLE,
 };
 use crate::VERSION;
 
@@ -37,6 +37,7 @@ pub const BUNDLE: &str = "blob0.bundle";
 pub const MAKE_ZIP: &str = "สร้างไฟล์ zip ไว้ copy เอง...";
 
 pub const MISSING: &str = "missing";
+pub const NO_PATCH_NEEDED: &str = "no_patch_needed";
 pub const NO_PATCH: &str = "no_patch";
 pub const STALE: &str = "stale";
 pub const PRIORITY: &str = "priority";
@@ -93,9 +94,31 @@ impl CompatMod {
     }
 
     pub fn owns(&self, folder: &str) -> bool {
-        folder
-            .to_lowercase()
-            .starts_with(&self.prefix.to_lowercase())
+        let lower = folder.to_ascii_lowercase();
+        let pref = self.prefix.to_ascii_lowercase();
+        if lower.starts_with(&pref) {
+            return true;
+        }
+        if let Some(rest) = pref.strip_prefix("mod") {
+            if let Some(after_mod) = lower.strip_prefix("mod") {
+                let trimmed = after_mod.trim_start_matches('0');
+                return trimmed.len() < after_mod.len() && trimmed.starts_with(rest);
+            }
+        }
+        false
+    }
+
+    fn zip_prefix_pattern(&self) -> String {
+        if let Some(rest) = self
+            .prefix
+            .strip_prefix("mod")
+            .or_else(|| self.prefix.strip_prefix("MOD"))
+            .or_else(|| self.prefix.strip_prefix("Mod"))
+        {
+            format!(r"mod0*{}", regex::escape(rest))
+        } else {
+            regex::escape(self.prefix)
+        }
     }
 }
 
@@ -173,6 +196,7 @@ pub struct Sources {
     pub mod_def: CompatMod,
     pub origin: String,
     pub bundles: BTreeMap<String, PathBuf>,
+    pub settings: HashMap<String, ModSetting>,
     temp_dir: Option<PathBuf>,
 }
 
@@ -212,28 +236,88 @@ pub fn file_sha1(path: &Path) -> Result<String, std::io::Error> {
         .collect())
 }
 
+fn entry_is_patchable(mod_def: &CompatMod, path: &str) -> bool {
+    path == FONT_PATH
+        || laid_out(path)
+        || MENU_FILES.contains(&path)
+        || (!mod_def.texts.is_empty() && path.to_ascii_lowercase().ends_with(".redswf"))
+        || path.to_ascii_lowercase().ends_with(".redswf")
+}
+
+/// Fast TOC-only inspection: returns true if `bundle` contains at least one font/SWF entry
+/// that can conflict with or need patching by ThaiW3Setup (skipping map/art/icon-only packs).
+pub fn bundle_has_patchable_files(mod_def: &CompatMod, bundle: &Path) -> bool {
+    let mut has_patchable = false;
+    let res = iter_bundle(bundle, |name, _| {
+        if entry_is_patchable(mod_def, name) {
+            has_patchable = true;
+        }
+        false
+    });
+    match res {
+        Ok(_) => has_patchable,
+        Err(err) => {
+            tracing::debug!(path = ?bundle, %err, "non-bundle or unreadable TOC treated as non-patchable");
+            false
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct PartScan {
+    pub patchable: BTreeMap<String, PathBuf>,
+    pub ignored: Vec<String>,
+}
+
+pub fn sort_names_by_load_order(names: &mut [String], settings: &HashMap<String, ModSetting>) {
+    names.sort_by(|a, b| {
+        let sa = settings.get(&a.to_ascii_lowercase()).copied().unwrap_or_default();
+        let sb = settings.get(&b.to_ascii_lowercase()).copied().unwrap_or_default();
+        rank(a, sa).cmp(&rank(b, sb))
+    });
+}
+
+/// Classify enabled mod folders owned by `mod_def` into patchable (font/SWF) vs non-patchable
+/// (maps, bestiary art, icons, vanilla font stubs without SWF, etc.).
+pub fn scan_game_parts(
+    mods_dir: &Path,
+    mod_def: &CompatMod,
+    settings: &HashMap<String, ModSetting>,
+) -> PartScan {
+    let mut scan = PartScan::default();
+    if !mods_dir.is_dir() {
+        return scan;
+    }
+    let Ok(rd) = fs::read_dir(mods_dir) else {
+        return scan;
+    };
+    let mut entries: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
+    entries.sort();
+    for p in entries {
+        if !p.is_dir() {
+            continue;
+        }
+        let name = p.file_name().and_then(|s| s.to_str()).unwrap_or("");
+        if !mod_def.owns(name) || p.join(PATCH_INFO).is_file() || disabled(name, settings) {
+            continue;
+        }
+        let bundle = p.join("content").join(BUNDLE);
+        if bundle.is_file() && bundle_has_patchable_files(mod_def, &bundle) {
+            scan.patchable.insert(name.to_string(), bundle);
+        } else {
+            scan.ignored.push(name.to_string());
+        }
+    }
+    sort_names_by_load_order(&mut scan.ignored, settings);
+    scan
+}
+
 pub fn game_parts(
     mods_dir: &Path,
     mod_def: &CompatMod,
     settings: &HashMap<String, ModSetting>,
 ) -> BTreeMap<String, PathBuf> {
-    let mut out = BTreeMap::new();
-    if !mods_dir.is_dir() {
-        return out;
-    }
-    let Ok(rd) = fs::read_dir(mods_dir) else {
-        return out;
-    };
-    let mut entries: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
-    entries.sort();
-    for p in entries {
-        let name = p.file_name().and_then(|s| s.to_str()).unwrap_or("");
-        let bundle = p.join("content").join(BUNDLE);
-        if p.is_dir() && mod_def.owns(name) && bundle.is_file() && !disabled(name, settings) {
-            out.insert(name.to_string(), bundle);
-        }
-    }
-    out
+    scan_game_parts(mods_dir, mod_def, settings).patchable
 }
 
 pub fn bundle_paths<'a, I>(bundles: I) -> Result<HashSet<String>, BundleError>
@@ -292,7 +376,11 @@ fn folder_parts(root: &Path, mod_def: &CompatMod) -> BTreeMap<String, PathBuf> {
                         .and_then(|s| s.to_str())
                         .is_some_and(|n| n.eq_ignore_ascii_case("content"));
                     let part_name = part_dir.file_name().and_then(|s| s.to_str()).unwrap_or("");
-                    if is_content && mod_def.owns(part_name) {
+                    if is_content
+                        && mod_def.owns(part_name)
+                        && !part_dir.join(PATCH_INFO).is_file()
+                        && bundle_has_patchable_files(mod_def, &p)
+                    {
                         out.entry(part_name.to_string()).or_insert(p);
                     }
                 }
@@ -308,7 +396,7 @@ fn zip_parts(path: &Path, mod_def: &CompatMod, tmp: &Path) -> Result<BTreeMap<St
     let mut zip = ZipArchive::new(f)?;
     let rx = Regex::new(&format!(
         r"(?i)(?:^|/)({}[^/]*)/content/{}$",
-        regex::escape(mod_def.prefix),
+        mod_def.zip_prefix_pattern(),
         regex::escape(BUNDLE)
     ))
     .unwrap();
@@ -335,7 +423,10 @@ fn zip_parts(path: &Path, mod_def: &CompatMod, tmp: &Path) -> Result<BTreeMap<St
         let mut entry = zip.by_name(&name)?;
         let mut dst = File::create(&target)?;
         std::io::copy(&mut entry, &mut dst)?;
-        out.insert(part, target);
+        drop(dst);
+        if bundle_has_patchable_files(mod_def, &target) {
+            out.insert(part, target);
+        }
     }
     Ok(out)
 }
@@ -353,6 +444,7 @@ pub fn open_sources(
                 mod_def,
                 origin: mdir.display().to_string(),
                 bundles: parts,
+                settings: settings.clone(),
                 temp_dir: None,
             });
         }
@@ -367,7 +459,7 @@ pub fn open_sources(
         let parts = folder_parts(path, &mod_def);
         if parts.is_empty() {
             return Err(CompatError::Message(format!(
-                "ไม่พบไฟล์ของ {} ในโฟลเดอร์ {}",
+                "ไม่พบไฟล์ที่ต้องแพตช์ของ {} ในโฟลเดอร์ {}",
                 mod_def.label,
                 path.display()
             )));
@@ -376,6 +468,7 @@ pub fn open_sources(
             mod_def,
             origin: path.display().to_string(),
             bundles: parts,
+            settings: settings.clone(),
             temp_dir: None,
         });
     }
@@ -407,7 +500,7 @@ pub fn open_sources(
         let _ = fs::remove_dir_all(&tmp);
         let name = path.file_name().and_then(|s| s.to_str()).unwrap_or("");
         return Err(CompatError::Message(format!(
-            "ไม่พบไฟล์ของ {} ใน {name}",
+            "ไม่พบไฟล์ที่ต้องแพตช์ของ {} ใน {name}",
             mod_def.label
         )));
     }
@@ -415,6 +508,7 @@ pub fn open_sources(
         mod_def,
         origin: path.display().to_string(),
         bundles: parts,
+        settings: settings.clone(),
         temp_dir: Some(tmp),
     })
 }
@@ -441,6 +535,18 @@ fn patch_one(
     logo: &OnceLock<Result<image::RgbaImage, LogoError>>,
 ) -> Result<Option<Vec<u8>>, CompatError> {
     if path == FONT_PATH {
+        let has_fonts = load_fonts(data).map(|f| !f.is_empty()).unwrap_or(false);
+        if !has_fonts {
+            tracing::info!(
+                label = mod_def.label,
+                "source fonts_en.redswf has no DefineFont3; falling back to Thai font bundle"
+            );
+            let fallback = font_files_mixed(mix)?;
+            return Ok(fallback
+                .into_iter()
+                .find(|f| f.path == FONT_PATH)
+                .map(|f| f.data));
+        }
         let donor = font_files(&mix.base)?;
         let merged = merge_glyphs(data, &donor[0].data)?;
         let aliased = alias_glyphs(&merged, &glyph_aliases())?;
@@ -514,7 +620,19 @@ pub fn patch_files(
     let mut found: BTreeMap<String, Vec<u8>> = BTreeMap::new();
 
     let mut sorted_bundles: Vec<(&String, &PathBuf)> = sources.bundles.iter().collect();
-    sorted_bundles.sort_by_key(|(name, _)| name.to_lowercase());
+    sorted_bundles.sort_by(|(a, _), (b, _)| {
+        let sa = sources
+            .settings
+            .get(&a.to_ascii_lowercase())
+            .copied()
+            .unwrap_or_default();
+        let sb = sources
+            .settings
+            .get(&b.to_ascii_lowercase())
+            .copied()
+            .unwrap_or_default();
+        rank(a, sa).cmp(&rank(b, sb))
+    });
 
     for (name, bundle) in sorted_bundles {
         progress(0.0, &format!("อ่านไฟล์ {name}..."));
@@ -560,14 +678,11 @@ pub fn patch_files(
     }
 
     if !found.contains_key(FONT_PATH) {
-        warnings.push(format!(
-            "{label} ชุดนี้ไม่มีไฟล์ฟอนต์ แพตช์จึงมีแค่การจัดบรรทัดหน้าเมนู"
-        ));
-    }
-    if files.is_empty() {
-        return Err(CompatError::Message(format!(
-            "ไม่มีไฟล์ของ {label} ที่ต้องทำแพตช์"
-        )));
+        tracing::info!(
+            label,
+            patched = files.len(),
+            "split pack has no fonts_en.redswf; modThaiFont supplies Thai fonts"
+        );
     }
     Ok((files, warnings))
 }
@@ -678,6 +793,7 @@ pub struct PatchStatus {
     pub mod_def: CompatMod,
     pub state: &'static str,
     pub parts: Vec<String>,
+    pub ignored_parts: Vec<String>,
     pub patch: String,
     pub ahead: Vec<String>,
 }
@@ -686,7 +802,8 @@ impl PatchStatus {
     pub fn short(&self) -> &'static str {
         match self.state {
             MISSING => "ไม่พบในเกม",
-            NO_PATCH => "ต้องทำแพตช์",
+            NO_PATCH_NEEDED => "ไม่ต้องแพตช์",
+            NO_PATCH => "รอแพตช์",
             STALE => "แพตช์ล้าสมัย",
             PRIORITY => "ต้องตั้ง Priority",
             DISABLED => "แพตช์ถูกปิด",
@@ -701,17 +818,24 @@ impl PatchStatus {
         let m = &self.mod_def;
         match self.state {
             MISSING => format!("ไม่พบ {} ในโฟลเดอร์ mods", m.label),
-            NO_PATCH => format!(
-                "พบ {} ({} ส่วน) แต่ยังไม่มีแพตช์ภาษาไทย",
-                m.label,
-                self.parts.len()
-            ),
+            NO_PATCH_NEEDED => "พบเฉพาะส่วนเสริมภาพ/แผนที่ ใช้งานร่วมกับภาษาไทยได้ทันที".to_string(),
+            NO_PATCH => {
+                if self.ignored_parts.is_empty() {
+                    format!("พบ {} ส่วนที่ต้องแพตช์", self.parts.len())
+                } else {
+                    format!(
+                        "พบ {} ส่วนที่ต้องแพตช์ · {} ส่วนเสริมไม่ต้องแพตช์",
+                        self.parts.len(),
+                        self.ignored_parts.len()
+                    )
+                }
+            }
             STALE => format!(
-                "แพตช์ {} สร้างจาก {} คนละชุด คนละฟอนต์ หรือคำแปลรุ่นเก่า ให้ทำแพตช์ใหม่",
-                self.patch, m.label
+                "แพตช์ {} ล้าสมัย (ตัวม็อดหรือฟอนต์เปลี่ยน) — กดอัปเดตเพื่อแพตช์ใหม่",
+                self.patch
             ),
             PRIORITY => format!(
-                "{} โหลดก่อนแพตช์ ให้ตั้ง Priority ของ {} ให้เลขน้อยกว่า",
+                "{} โหลดก่อนแพตช์ ตั้ง Priority ของ {} ให้เลขน้อยกว่า",
                 self.ahead.join(", "),
                 self.patch
             ),
@@ -720,24 +844,30 @@ impl PatchStatus {
                 self.patch
             ),
             OVERLAP => format!(
-                "ภาษาไทยหลักยังมีไฟล์ที่ทับ {} ({} ไฟล์) ให้กดติดตั้ง / อัปเดตอีกครั้ง",
+                "ภาษาไทยหลักยังมีไฟล์ที่ทับ {} ({} ไฟล์) — กดอัปเดตอีกครั้ง",
                 m.label,
                 self.ahead.len()
             ),
-            ORPHAN => format!("พบแพตช์ {} แต่ไม่พบ {} ให้ลบหรือปิดแพตช์", self.patch, m.label),
-            OK => format!(
-                "พบ {} ({} ส่วน) และแพตช์ {} พร้อมใช้",
-                m.label,
-                self.parts.len(),
-                self.patch
-            ),
+            ORPHAN => format!("พบแพตช์ค้าง {} (ไม่พบตัวม็อด)", self.patch),
+            OK => {
+                if self.ignored_parts.is_empty() {
+                    format!("แพตช์ {} พร้อมใช้ ({} ส่วน)", self.patch, self.parts.len())
+                } else {
+                    format!(
+                        "แพตช์ {} พร้อมใช้ ({} ส่วน · ข้าม {} ส่วนเสริม)",
+                        self.patch,
+                        self.parts.len(),
+                        self.ignored_parts.len()
+                    )
+                }
+            }
             _ => String::new(),
         }
     }
 
     pub fn tone(&self) -> &'static str {
         match self.state {
-            OK => "Ok",
+            OK | NO_PATCH_NEEDED => "Ok",
             MISSING | ORPHAN => "",
             DISABLED => "Bad",
             _ => "Warn",
@@ -757,6 +887,11 @@ impl PatchStatus {
                 format!("{} และแพตช์ทำงานร่วมกันได้", m.label),
                 None,
             ),
+            NO_PATCH_NEEDED => (
+                "ไม่ต้องแพตช์",
+                "ส่วนเสริมที่ลงไว้ไม่กระทบฟอนต์หรือหน้าเมนู ใช้งานร่วมกับภาษาไทยได้ทันที".into(),
+                None,
+            ),
             MISSING => (
                 "ขั้นถัดไป",
                 format!(
@@ -767,14 +902,14 @@ impl PatchStatus {
             ),
             ORPHAN => (
                 "ขั้นถัดไป",
-                format!("พบแพตช์ค้างอยู่ แต่ไม่พบ {} ให้ลบหรือปิด {}", m.label, self.patch),
-                None,
+                format!("พบแพตช์ค้างอยู่ แต่ไม่พบ {} กดติดตั้ง / อัปเดตเพื่อลบออกอัตโนมัติ", m.label),
+                Some("install"),
             ),
             NO_PATCH | OVERLAP | STALE => {
                 let text = match self.state {
                     STALE => "แพตช์ล้าสมัย กดติดตั้ง / อัปเดตด้านล่าง",
                     OVERLAP => "ภาษาไทยหลักยังทับไฟล์อยู่ กดติดตั้ง / อัปเดตด้านล่าง",
-                    _ => "เปิดสวิตช์ด้านบน แล้วกดติดตั้ง / อัปเดตด้านล่าง",
+                    _ => "กดติดตั้ง / อัปเดตเพื่อสร้างแพตช์ให้อัตโนมัติ",
                 };
                 ("ขั้นถัดไป", text.into(), Some("install"))
             }
@@ -800,24 +935,36 @@ pub fn patch_status(
     font_mix: Option<&FontMix>,
     main: &[&str],
 ) -> PatchStatus {
-    let parts = game_parts(mods_dir, mod_def, settings);
+    let scan = scan_game_parts(mods_dir, mod_def, settings);
+    let parts = scan.patchable;
+    let ignored_parts = scan.ignored;
     let patches = installed_patches(mods_dir, mod_def);
     if parts.is_empty() {
         let patch = patches.keys().next().cloned().unwrap_or_default();
+        let state = if !patches.is_empty() {
+            ORPHAN
+        } else if !ignored_parts.is_empty() {
+            NO_PATCH_NEEDED
+        } else {
+            MISSING
+        };
         return PatchStatus {
             mod_def: mod_def.clone(),
-            state: if patches.is_empty() { MISSING } else { ORPHAN },
+            state,
             parts: Vec::new(),
+            ignored_parts,
             patch,
             ahead: Vec::new(),
         };
     }
-    let names: Vec<String> = parts.keys().cloned().collect();
+    let mut names: Vec<String> = parts.keys().cloned().collect();
+    sort_names_by_load_order(&mut names, settings);
     let Some((patch, info)) = patches.into_iter().next() else {
         return PatchStatus {
             mod_def: mod_def.clone(),
             state: NO_PATCH,
             parts: names,
+            ignored_parts,
             patch: String::new(),
             ahead: Vec::new(),
         };
@@ -833,6 +980,7 @@ pub fn patch_status(
             mod_def: mod_def.clone(),
             state: STALE,
             parts: names,
+            ignored_parts,
             patch,
             ahead: Vec::new(),
         };
@@ -842,6 +990,7 @@ pub fn patch_status(
             mod_def: mod_def.clone(),
             state: DISABLED,
             parts: names,
+            ignored_parts,
             patch,
             ahead: Vec::new(),
         };
@@ -852,6 +1001,7 @@ pub fn patch_status(
             mod_def: mod_def.clone(),
             state: PRIORITY,
             parts: names,
+            ignored_parts,
             patch,
             ahead,
         };
@@ -869,6 +1019,7 @@ pub fn patch_status(
                 mod_def: mod_def.clone(),
                 state: OVERLAP,
                 parts: names,
+                ignored_parts,
                 patch,
                 ahead: overlap,
             };
@@ -878,6 +1029,7 @@ pub fn patch_status(
         mod_def: mod_def.clone(),
         state: OK,
         parts: names,
+        ignored_parts,
         patch,
         ahead: Vec::new(),
     }
@@ -967,7 +1119,14 @@ mod tests {
         fs::create_dir_all(&src_dir).unwrap();
         fs::create_dir_all(&patch_dir).unwrap();
         let bundle_path = src_dir.join(BUNDLE);
-        fs::write(&bundle_path, b"dummy").unwrap();
+        crate::bundle::write_bundle(
+            &bundle_path,
+            &[BundleFile {
+                path: FONT_PATH.to_string(),
+                data: b"dummy-swf".to_vec(),
+            }],
+        )
+        .unwrap();
 
         let mut sources = BTreeMap::new();
         sources.insert(
@@ -1006,5 +1165,100 @@ mod tests {
         assert_eq!(st_stale.state, STALE);
 
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn owns_matches_mod0_ink_and_iron_and_excludes_our_patch() {
+        let mod_def = &compat_mods()[0];
+        assert!(mod_def.owns("modInkAndIron"));
+        assert!(mod_def.owns("modInkAndIron_UI"));
+        assert!(mod_def.owns("mod0InkAndIron_WorldMap"));
+        assert!(mod_def.owns("mod0InkAndIron_HoodSlotsCompat"));
+        assert!(mod_def.owns("mod00InkAndIron_SkillSlotPagesCompat"));
+        assert!(!mod_def.owns("mod0000_ThaiPatch_InkAndIron"));
+        assert!(!mod_def.owns("modThaiFont"));
+    }
+
+    #[test]
+    fn scan_game_parts_separates_patchable_from_art_only_packs() {
+        let root = std::env::temp_dir().join(format!(
+            "thaiw3_compat_split_{}",
+            uuid::Uuid::new_v4().simple()
+        ));
+        let mods_dir = root.join("mods");
+        let mod_def = &compat_mods()[0];
+
+        let write_mod_bundle = |folder: &str, entry_path: &str| {
+            let content = mods_dir.join(folder).join("content");
+            fs::create_dir_all(&content).unwrap();
+            crate::bundle::write_bundle(
+                &content.join(BUNDLE),
+                &[BundleFile {
+                    path: entry_path.to_string(),
+                    data: b"payload".to_vec(),
+                }],
+            )
+            .unwrap();
+        };
+
+        // Case 1: Map & Bestiary Art only -> NO_PATCH_NEEDED (tone Ok)
+        write_mod_bundle("modInkAndIron_MapInked", "gameplay\\gui_new\\minimaps\\velen.xbm");
+        write_mod_bundle("modInkAndIron_BestiaryArt", "gameplay\\gui_new\\icons\\bestiary.xbm");
+        let settings = HashMap::new();
+        let st_art = patch_status(&mods_dir, mod_def, &settings, None, &[]);
+        assert_eq!(st_art.state, NO_PATCH_NEEDED);
+        assert_eq!(st_art.tone(), "Ok");
+        assert!(st_art.parts.is_empty());
+        assert_eq!(
+            st_art.ignored_parts,
+            vec!["modInkAndIron_BestiaryArt", "modInkAndIron_MapInked"]
+        );
+
+        // Case 2: Add UI + mod0 WorldMap SWF bundles -> NO_PATCH with mod0 sorted before modInk
+        write_mod_bundle("modInkAndIron_UI", "gameplay\\gui_new\\swf\\inventory\\panel_inventory.redswf");
+        write_mod_bundle("mod0InkAndIron_WorldMap", "gameplay\\gui_new\\swf\\worldmap\\panel_worldmap.redswf");
+        let st_mixed = patch_status(&mods_dir, mod_def, &settings, None, &[]);
+        assert_eq!(st_mixed.state, NO_PATCH);
+        assert_eq!(
+            st_mixed.parts,
+            vec!["mod0InkAndIron_WorldMap", "modInkAndIron_UI"]
+        );
+        assert_eq!(st_mixed.ignored_parts.len(), 2);
+
+        // Case 3: Custom mods.settings priority overrides alphabetical order
+        let mut custom_settings = HashMap::new();
+        custom_settings.insert(
+            "modinkandiron_ui".to_string(),
+            ModSetting {
+                enabled: true,
+                priority: Some(1),
+            },
+        );
+        custom_settings.insert(
+            "mod0inkandiron_worldmap".to_string(),
+            ModSetting {
+                enabled: true,
+                priority: Some(5),
+            },
+        );
+        let st_prio = patch_status(&mods_dir, mod_def, &custom_settings, None, &[]);
+        assert_eq!(
+            st_prio.parts,
+            vec!["modInkAndIron_UI", "mod0InkAndIron_WorldMap"]
+        );
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn patch_one_falls_back_when_fonts_swf_has_no_define_font3() {
+        let mod_def = &compat_mods()[0];
+        let mix = FontMix::single("CSPraKas");
+        let logo_lock: OnceLock<Result<image::RgbaImage, LogoError>> = OnceLock::new();
+        // Stub / empty fonts_en.redswf (like Fonts Vanilla) should fall back to Thai font bundle instead of failing
+        let res = patch_one(mod_def, FONT_PATH, b"not-a-definefont3-swf", &mix, false, &logo_lock)
+            .expect("fallback should succeed without error");
+        let bytes = res.expect("fallback should output Thai font bytes");
+        assert!(!bytes.is_empty());
     }
 }
