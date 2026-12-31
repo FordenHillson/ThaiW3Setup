@@ -507,19 +507,19 @@ select.tw-select::-ms-expand {
 }
 
 .tw-screen-enter {
-  animation: tw-fade-up 160ms var(--ease-out) both;
+  animation: tw-fade-up 160ms var(--ease-out) backwards;
 }
 
 .tw-slide-up {
-  animation: tw-slide-up 180ms var(--ease-out) both;
+  animation: tw-slide-up 180ms var(--ease-out) backwards;
 }
 
 .tw-step-forward {
-  animation: tw-step-forward 180ms var(--ease-out) both;
+  animation: tw-step-forward 180ms var(--ease-out) backwards;
 }
 
 .tw-step-back {
-  animation: tw-step-back 180ms var(--ease-out) both;
+  animation: tw-step-back 180ms var(--ease-out) backwards;
 }
 
 .tw-pop-in {

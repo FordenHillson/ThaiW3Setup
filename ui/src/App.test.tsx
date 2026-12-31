@@ -205,4 +205,23 @@ describe("App redesigned setup flows", () => {
     fireEvent.click(within(townGroup).getByRole("radio", { name: "อังกฤษเดิม" }));
     expect(screen.getByText(/ออกเดินทางไปยัง White Orchard ก่อนค่ำ/)).toBeTruthy();
   });
+
+  it("portals Step 5 HUD fullscreen directly under document.body so it fills the entire viewport", async () => {
+    await mockIpc.markSurveySeen();
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole("button", { name: /ตั้งค่าแบบง่าย/ }));
+    fireEvent.click(screen.getByRole("button", { name: /HUD/ }));
+    fireEvent.click(screen.getByRole("button", { name: /ปรับตำแหน่ง HUD เอง/ }));
+
+    fireEvent.click(screen.getByRole("button", { name: "ขยายเต็มจอ" }));
+
+    const exitBtn = await screen.findByRole("button", { name: "ย่อหน้าต่าง" });
+    const overlay = exitBtn.closest("div.fixed.inset-0");
+    expect(overlay).toBeTruthy();
+    expect(overlay?.parentElement).toBe(document.body);
+
+    fireEvent.click(exitBtn);
+    expect(screen.getByRole("button", { name: "ขยายเต็มจอ" })).toBeTruthy();
+  });
 });

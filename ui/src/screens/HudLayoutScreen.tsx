@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AlignCenterHorizontal, Maximize2, Minimize2, Minus, Plus, RotateCcw } from "lucide-react";
 import { Banner, Button, Panel, Select, Slider } from "../design/primitives";
 import { renderHudLayoutScene } from "../lib/fontCanvas";
@@ -521,12 +522,12 @@ export function HudLayoutScreen({
 
   const activeMeta = LAYERS.find((l) => l.key === selected)!;
 
-  return (
+  const content = (
     <div
       ref={workspaceRef}
       className={
         fullscreen
-          ? "fixed inset-0 z-50 flex flex-col gap-4 overflow-y-auto bg-[var(--surface-canvas)] p-5"
+          ? "fixed inset-0 z-50 flex flex-col justify-center gap-3 overflow-y-auto bg-[var(--surface-canvas)] p-4 sm:p-5"
           : "tw-container-studio space-y-4"
       }
     >
@@ -636,7 +637,7 @@ export function HudLayoutScreen({
             className="mx-auto w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface-sunken)]"
             style={{
               maxWidth: fullscreen
-                ? "max(24rem, calc((100dvh - 10.5rem) * 16 / 9))"
+                ? "max(24rem, calc((100dvh - 11.5rem) * 16 / 9))"
                 : embedded
                 ? "max(24rem, calc((100dvh - 28rem) * 16 / 9))"
                 : "max(24rem, calc((100dvh - 17.5rem) * 16 / 9))",
@@ -824,4 +825,8 @@ export function HudLayoutScreen({
       </div>
     </div>
   );
+
+  return fullscreen && typeof document !== "undefined"
+    ? createPortal(content, document.body)
+    : content;
 }
